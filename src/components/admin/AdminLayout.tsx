@@ -46,6 +46,7 @@ import {
   RotateCcw,
   Star,
   MessageSquare,
+  Headset,
   Users
 } from 'lucide-react';
 
@@ -266,6 +267,13 @@ interface NavItem {
       path: '/admin/returns',
       icon: RotateCcw,
       match: (p: string) => p.startsWith('/admin/returns')
+    },
+    {
+      name: 'Customer Support',
+      group: 'Store Operations',
+      path: '/admin/support',
+      icon: Headset,
+      match: (p: string) => p.startsWith('/admin/support')
     },
     {
       name: 'Customer Enquiries',
