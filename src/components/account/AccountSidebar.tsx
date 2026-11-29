@@ -11,17 +11,17 @@ type Props = {
 };
 
 const primaryLinks = [
-  { label: "Overview", href: "#account-top", icon: LayoutDashboard },
-  { label: "My Orders", href: "#orders", icon: ShoppingBag },
-  { label: "Saved Addresses", href: "#addresses", icon: MapPin },
-  { label: "My Wishlist", href: "#account-tab-wishlist", icon: Heart },
-  { label: "Order Tracking", href: "#account-tab-tracking", icon: PackageSearch },
-  { label: "My Reviews", href: "#account-tab-reviews", icon: Star },
+  { label: "Overview", href: "#account-page-overview", icon: LayoutDashboard },
+  { label: "My Orders", href: "#account-page-orders", icon: ShoppingBag },
+  { label: "Saved Addresses", href: "#account-page-addresses", icon: MapPin },
+  { label: "My Wishlist", href: "#account-page-wishlist", icon: Heart },
+  { label: "Order Tracking", href: "#account-page-tracking", icon: PackageSearch },
+  { label: "My Reviews", href: "#account-page-reviews", icon: Star },
 ];
 const benefitLinks = [
-  { label: "Rewards & Referrals", href: "#account-tab-rewards", icon: Gift },
-  { label: "My Vouchers", href: "#account-tab-vouchers", icon: Ticket },
-  { label: "Notifications", href: "#account-tab-notifications", icon: Bell },
+  { label: "Rewards & Referrals", href: "#account-page-rewards", icon: Gift },
+  { label: "My Vouchers", href: "#account-page-vouchers", icon: Ticket },
+  { label: "Notifications", href: "#account-page-notifications", icon: Bell },
 ];
 
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
