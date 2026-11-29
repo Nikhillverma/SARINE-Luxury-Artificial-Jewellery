@@ -116,3 +116,6 @@ ALTER TABLE product_reviews
 
 CREATE INDEX IF NOT EXISTS idx_product_reviews_customer
   ON product_reviews (customer_id, created_at);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_product_review_customer_order_product
+  ON product_reviews (customer_id, order_id, product_id);
