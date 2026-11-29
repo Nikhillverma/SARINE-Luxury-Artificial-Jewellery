@@ -241,7 +241,7 @@ router.get("/orders", async (req, res, next) => {
                ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS account_return_reason,
               (SELECT r.notes FROM returns r WHERE r.order_id = orders.id
                ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS account_return_notes
-       FROM orders WHERE customer_id = ? AND is_test = 0
+       FROM orders WHERE customer_id = ? AND COALESCE(is_test, 0) = 0
        ORDER BY created_at DESC, id DESC LIMIT 100`,
       [customer.id]
     );
