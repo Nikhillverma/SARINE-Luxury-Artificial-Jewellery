@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireOwner } from "./adminPermissions.js";
-import { createDatabaseBackup, listDatabaseBackups } from "./databaseBackups.js";
+import { createDatabaseBackup, createScheduledDatabaseBackup, listDatabaseBackups } from "./databaseBackups.js";
 
 const router = Router();
 
@@ -19,6 +19,18 @@ router.post("/run", requireOwner, async (req, res, next) => {
   } catch (error) {
     console.error("[SARINE backup] On-demand backup failed:", error.message);
     return res.status(503).json({ success: false, error: "Backup could not be completed. No database migration should proceed." });
+  }
+});
+
+export const scheduledBackupRouter = Router();
+
+scheduledBackupRouter.post("/daily", async (req, res) => {
+  try {
+    const backup = await createScheduledDatabaseBackup(req.get("x-sarine-backup-key"));
+    return res.status(201).json({ success: true, backup });
+  } catch (error) {
+    console.error("[SARINE backup] Scheduled backup failed:", error.message);
+    return res.status(503).json({ success: false, error: "Scheduled database backup failed." });
   }
 });
 
