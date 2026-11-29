@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, Eye, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShieldCheck, SlidersHorizontal, ShoppingBag, Star, Ticket, UserRound, X } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, ChevronRight, Eye, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShieldCheck, SlidersHorizontal, ShoppingBag, Sparkles, Star, Ticket, UserRound, X } from "lucide-react";
 import type { CustomerIdentity } from "../../types/customer";
 
 type Props = {
@@ -21,6 +21,7 @@ const primaryLinks = [
 ];
 const profileLinks = [
   { label: "My Profile", href: "#account-page-profile", icon: UserRound },
+  { label: "Style Preferences", href: "#account-page-style-preferences", icon: Sparkles },
 ];
 const benefitLinks = [
   { label: "Rewards & Referrals", href: "#account-page-rewards", icon: Gift },
@@ -33,6 +34,7 @@ const settingsLinks = [
 const assistanceLinks = [
   { label: "Notifications", href: "#account-page-notifications", icon: Bell },
   { label: "My Support", href: "#account-page-support", icon: Headset },
+  { label: "Jewellery Care Guide", href: "#account-page-care-guide", icon: BookOpen },
 ];
 
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
