@@ -94,7 +94,6 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
     const serverIds = await customerAccountService.syncWishlist(guestIds);
     setAccountActive(true);
     setWishlistIds(serverIds);
-    saveStoredIds(serverIds);
   }, []);
 
   const disconnectAccount = useCallback(() => {
@@ -116,7 +115,7 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
       ? wishlistIds.filter(id => id !== product.id)
       : [product.id, ...wishlistIds];
     setWishlistIds(next);
-    saveStoredIds(next);
+    if (!accountActive) saveStoredIds(next);
     if (accountActive) {
       const request = wasSaved
         ? customerAccountService.removeWishlistItem(product.id)
@@ -128,7 +127,7 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
   const removeFromWishlist = useCallback((productId: string) => {
     const next = wishlistIds.filter(id => id !== productId);
     setWishlistIds(next);
-    saveStoredIds(next);
+    if (!accountActive) saveStoredIds(next);
     if (accountActive) {
       customerAccountService.removeWishlistItem(productId)
         .catch(error => console.error("[WishlistContext] Account wishlist removal failed:", error));
@@ -138,7 +137,7 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
   const clearWishlist = useCallback(() => {
     const existingIds = wishlistIds;
     setWishlistIds([]);
-    saveStoredIds([]);
+    if (!accountActive) saveStoredIds([]);
     setWishlistProducts([]);
     if (accountActive) {
       Promise.all(existingIds.map(id => customerAccountService.removeWishlistItem(id)))
