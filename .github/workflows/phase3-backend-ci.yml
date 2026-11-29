@@ -1,0 +1,30 @@
+name: SARINE Phase 3 backend CI
+
+on:
+  pull_request:
+    branches:
+      - feature/customer-profile-api
+    paths:
+      - "hostinger-api/**"
+      - ".github/workflows/phase3-backend-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hostinger-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: hostinger-api/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
+      - name: Check Phase 3 backend syntax
+        run: node --check customerAuth.js && node --check customerProductFeatures.js && node --check server.js
