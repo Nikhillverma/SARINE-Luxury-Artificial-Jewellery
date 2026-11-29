@@ -14,6 +14,22 @@ const tabs: Array<{ id: PanelTab; label: string }> = [
 ];
 const dateLabel = (value?: string | null) => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
+type VoucherState = "available" | "used" | "expired" | "upcoming" | "inactive";
+const getVoucherState = (voucher: CustomerVoucherRecord): VoucherState => {
+  const status = String(voucher.status || "").toLowerCase();
+  if (voucher.redeemedOrderNumber || /redeemed|used/.test(status)) return "used";
+  if (/expired/.test(status) || (voucher.expiresAt && new Date(voucher.expiresAt).getTime() < Date.now())) return "expired";
+  if (/cancelled|canceled|revoked|void|disabled/.test(status)) return "inactive";
+  if (voucher.startsAt && new Date(voucher.startsAt).getTime() > Date.now()) return "upcoming";
+  return "available";
+};
+const voucherDateLabel = (value?: string | null) => value
+  ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+  : "No expiry";
+const voucherDiscountLabel = (voucher: CustomerVoucherRecord) => voucher.discountType === "percentage"
+  ? `${voucher.discountValue}% off`
+  : `₹${voucher.discountValue.toLocaleString("en-IN")} off`;
+
 export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; orders: CustomerAccountOrder[]; activeTab?: PanelTab; standalone?: boolean }> = ({ customer, orders, activeTab = "wishlist", standalone = false }) => {
   const [tab, setTab] = useState<PanelTab>(activeTab);
 
@@ -31,6 +47,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
   const { wishlistIds, wishlistProducts, loading: wishlistLoading, removeFromWishlist, syncWithAccount, disconnectAccount } = useWishlist();
   const [reviews, setReviews] = useState<CustomerReviewRecord[]>([]);
   const [vouchers, setVouchers] = useState<CustomerVoucherRecord[]>([]);
+  const [voucherFilter, setVoucherFilter] = useState<"all" | "available" | "used" | "expired">("all");
   const [notifications, setNotifications] = useState<CustomerNotificationRecord[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [rewards, setRewards] = useState<{ balancePoints: number; lifetimeEarned: number; lifetimeRedeemed: number; programmeActive: boolean; transactions: Array<{ type: string; points: number; balanceAfter: number; description: string; createdAt: string | null }> } | null>(null);
@@ -236,11 +253,84 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
         </div>
       </div>}
 
-      {tab === "vouchers" && <div className="pt-5 space-y-3">
-        <h3 className="font-serif text-xl text-[var(--plum)]">Your personal vouchers</h3>
-        {vouchers.length === 0 ? <p className="text-sm text-[color:var(--body)]">No personal vouchers have been issued to this account yet.</p> : vouchers.map(voucher => <article key={voucher.id} className="border border-[var(--border)] p-4"><div className="flex justify-between gap-2"><strong className="text-sm">{voucher.code}</strong><span className="text-xs capitalize">{voucher.status}</span></div><p className="mt-1 text-xs">{voucher.discountType === "percentage" ? voucher.discountValue + "% off" : "₹" + voucher.discountValue + " off"} · Minimum ₹{voucher.minimumOrder}</p><p className="text-[11px] text-[color:var(--muted)]">Expires: {voucher.expiresAt ? dateLabel(voucher.expiresAt) : "No expiry"}</p><button type="button" onClick={() => void copyCode(voucher.code)} className="mt-2 text-xs underline">Copy code</button></article>)}
-        <p className="text-[11px] text-[color:var(--muted)]">Personal voucher redemption at checkout is not enabled yet. Public promotional coupons remain separate.</p>
-      </div>}
+      {tab === "vouchers" && (() => {
+        const grouped = vouchers.map(voucher => ({ voucher, state: getVoucherState(voucher) }));
+        const availableCount = grouped.filter(item => item.state === "available").length;
+        const usedCount = grouped.filter(item => item.state === "used").length;
+        const expiredCount = grouped.filter(item => item.state === "expired" || item.state === "inactive").length;
+        const visible = grouped.filter(item => voucherFilter === "all"
+          || (voucherFilter === "expired" ? item.state === "expired" || item.state === "inactive" : item.state === voucherFilter));
+        const filters: Array<{ id: typeof voucherFilter; label: string; count: number }> = [
+          { id: "all", label: "All vouchers", count: vouchers.length },
+          { id: "available", label: "Available", count: availableCount },
+          { id: "used", label: "Used", count: usedCount },
+          { id: "expired", label: "Expired", count: expiredCount }
+        ];
+        return <div className="pt-5 space-y-5">
+          <div className="rounded-2xl border border-[#E8DDEB] bg-gradient-to-br from-[#FCFAFD] via-white to-[#FFFCF7] p-5 sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="max-w-xl">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-[color:var(--muted)]">A little something, just for you</p>
+                <h3 className="mt-1 font-serif text-2xl text-[var(--plum)]">Your voucher wallet</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[color:var(--body)]">Personal offers issued to your SARINE account, gathered in one place.</p>
+              </div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E8DCC8] bg-[#FFFCF7] px-3 py-2 text-[10px] font-medium uppercase tracking-[0.12em] text-[#8A642F]"><TicketPercent size={14}/> My vouchers</span>
+            </div>
+            <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-xl border border-[#E8DDEB] bg-white p-3 sm:p-4">
+                <p className="text-[9px] uppercase tracking-[0.12em] text-[color:var(--muted)] sm:text-[10px]">Available</p>
+                <p className="mt-2 font-serif text-2xl tabular-nums text-[var(--plum)]">{availableCount}</p>
+              </div>
+              <div className="rounded-xl border border-[#E8DDEB] bg-white p-3 sm:p-4">
+                <p className="text-[9px] uppercase tracking-[0.12em] text-[color:var(--muted)] sm:text-[10px]">Used</p>
+                <p className="mt-2 font-serif text-2xl tabular-nums text-[var(--plum)]">{usedCount}</p>
+              </div>
+              <div className="rounded-xl border border-[#E8DDEB] bg-white p-3 sm:p-4">
+                <p className="text-[9px] uppercase tracking-[0.12em] text-[color:var(--muted)] sm:text-[10px]">Expired</p>
+                <p className="mt-2 font-serif text-2xl tabular-nums text-[var(--plum)]">{expiredCount}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter vouchers">
+            {filters.map(filter => <button key={filter.id} type="button" aria-pressed={voucherFilter === filter.id} onClick={() => setVoucherFilter(filter.id)}
+              className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0] ${voucherFilter === filter.id ? "border-[#563568] bg-[#563568] text-white" : "border-[#E2D6E7] bg-white text-[#563568] hover:bg-[#F7F2F9]"}`}>
+              {filter.label}<span className={`rounded-full px-1.5 py-0.5 text-[10px] ${voucherFilter === filter.id ? "bg-white/15" : "bg-[#F2ECF5]"}`}>{filter.count}</span>
+            </button>)}
+          </div>
+
+          {visible.length === 0 ? <div className="rounded-xl border border-dashed border-[#E4D9E8] bg-[#FCFAFD] px-5 py-10 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F1EAF4] text-[#765B83]"><TicketPercent size={20}/></span>
+            <h4 className="mt-3 font-serif text-lg text-[var(--plum)]">{vouchers.length === 0 ? "Your voucher wallet is ready" : `No ${voucherFilter === "all" ? "" : voucherFilter + " "}vouchers`}</h4>
+            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[color:var(--body)]">{vouchers.length === 0
+              ? "Personal vouchers issued to you by SARINE will appear here. There are no personal vouchers on this account yet."
+              : "There are no vouchers in this category at the moment. Choose another filter to see your voucher history."}</p>
+          </div> : <div className="grid gap-3 lg:grid-cols-2">
+            {visible.map(({ voucher, state }) => <article key={voucher.id} className="relative overflow-hidden rounded-xl border border-[#E7DCEB] bg-white shadow-[0_3px_14px_rgba(74,29,92,0.035)]">
+              <div className="flex min-h-[124px]">
+                <div className="flex w-[108px] shrink-0 flex-col items-center justify-center border-r border-dashed border-[#E4D9E8] bg-gradient-to-br from-[#F8F3FA] to-[#FFFCF7] px-2 text-center sm:w-[124px]">
+                  <span className="text-[9px] uppercase tracking-[0.12em] text-[#806A8B]">{voucher.discountType === "percentage" ? "Save" : "Get"}</span>
+                  <strong className="mt-1 font-serif text-2xl leading-none text-[var(--plum)]">{voucher.discountType === "percentage" ? `${voucher.discountValue}%` : `₹${voucher.discountValue.toLocaleString("en-IN")}`}</strong>
+                  <span className="mt-1 text-[9px] uppercase tracking-[0.12em] text-[#806A8B]">off</span>
+                </div>
+                <div className="min-w-0 flex-1 p-3 sm:p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className={`rounded-full border px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.1em] ${state === "available" ? "border-[#D9E9DC] bg-[#F5FAF5] text-[#426B49]" : state === "used" ? "border-[#E5DDE9] bg-[#F7F4F8] text-[#705C79]" : state === "upcoming" ? "border-[#E8DCC8] bg-[#FFFCF7] text-[#8A642F]" : "border-[#E8E1E7] bg-[#F7F5F6] text-[#827780]"}`}>{state === "available" ? "Available" : state === "used" ? "Used" : state === "upcoming" ? "Coming soon" : state === "inactive" ? "Inactive" : "Expired"}</span>
+                    <span className="text-[10px] text-[color:var(--muted)]">{voucher.source === "personal" ? "Personal offer" : "SARINE offer"}</span>
+                  </div>
+                  <p className="mt-2 break-all font-mono text-sm font-semibold tracking-wide text-[var(--plum)]">{voucher.code}</p>
+                  <p className="mt-1 text-[11px] text-[color:var(--body)]">Minimum order ₹{voucher.minimumOrder.toLocaleString("en-IN")}{voucher.maximumDiscount ? ` · Max discount ₹${voucher.maximumDiscount.toLocaleString("en-IN")}` : ""}</p>
+                  <p className="mt-1 text-[10px] text-[color:var(--muted)]">{voucher.startsAt ? `Valid from ${voucherDateLabel(voucher.startsAt)}` : "Validity"} · {voucher.expiresAt ? `Expires ${voucherDateLabel(voucher.expiresAt)}` : "No expiry"}</p>
+                  {voucher.redeemedOrderNumber && <p className="mt-1 text-[10px] text-[color:var(--muted)]">Used on order {voucher.redeemedOrderNumber}</p>}
+                  {state === "available" && <button type="button" onClick={() => void copyCode(voucher.code)} className="mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[#DCCCE5] bg-white px-3 text-[11px] font-medium text-[#563568] transition-colors hover:bg-[#F4EDF6]"><Copy size={12}/> Copy code</button>}
+                </div>
+              </div>
+            </article>)}
+          </div>}
+
+          <p className="rounded-lg border border-[#EEE5F1] bg-[#FCFAFD] p-3 text-[11px] leading-relaxed text-[color:var(--muted)]">This wallet is for personal vouchers issued to your account. Personal voucher redemption at checkout is not enabled yet. Public promotional coupon codes are separate and continue to follow their own checkout terms.</p>
+        </div>;
+      })()}
 
       {tab === "notifications" && <div className="pt-5 space-y-3">
         <div className="flex justify-between gap-2"><h3 className="font-serif text-xl text-[var(--plum)]">Notifications</h3><span className="text-xs">{unreadCount} unread</span></div>
