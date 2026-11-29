@@ -17,7 +17,8 @@ import { customerSupportRouter, adminSupportRouter } from "./customerSupport.js"
 import customerOtpAuthRouter from "./customerOtpAuth.js";
 import customerGoogleAuthRouter from "./customerGoogleAuth.js";
 import adminDatabaseAuditRouter from "./adminDatabaseAudit.js";
-import adminDatabaseBackupRouter, { initializeBackupSystem } from "./databaseBackupRoutes.js";
+import adminDatabaseBackupRouter from "./databaseBackupRoutes.js";
+import { initializeBackupSystem } from "./databaseBackups.js";
 import adminOrdersRouter from "./adminOrders.js";
 import adminReturnsRouter from "./adminReturns.js";
 import adminRefundsRouter from "./adminRefunds.js";
