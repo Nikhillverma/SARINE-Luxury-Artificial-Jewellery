@@ -32,6 +32,18 @@ export const AccountPage: React.FC = () => {
   const [returnReason, setReturnReason] = useState("Item arrived damaged or scratched");
   const [returnNotes, setReturnNotes] = useState("");
   const [actionMessage, setActionMessage] = useState("");
+  type AccountSection = "overview" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications";
+  const [activeSection, setActiveSection] = useState<AccountSection>("overview");
+
+  useEffect(() => {
+    const syncSection = () => {
+      const match = window.location.hash.match(/^#account-page-(overview|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications)$/);
+      setActiveSection((match?.[1] as AccountSection) || "overview");
+    };
+    syncSection();
+    window.addEventListener("hashchange", syncSection);
+    return () => window.removeEventListener("hashchange", syncSection);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -127,7 +139,8 @@ export const AccountPage: React.FC = () => {
               <CustomerIdentityLink customer={customer} onUpdated={setCustomer} />
             </AccountSidebar>
 
-            <section id="orders" className="min-w-0 scroll-mt-24">
+            {activeSection === "overview" && <section className="min-w-0 rounded-2xl border border-[#EEE5F1] bg-white p-6 sm:p-8"><p className="text-[10px] uppercase tracking-[0.2em] text-[color:var(--muted)]">Welcome back</p><h2 className="mt-2 font-serif text-2xl text-[var(--plum)]">{customer.name}</h2><p className="mt-2 text-sm text-[color:var(--body)]">Choose a section from the account menu to view your orders, saved details and personal benefits.</p><div className="mt-6 grid gap-3 sm:grid-cols-2"><a href="#account-page-orders" className="rounded-xl border border-[#EEE5F1] bg-[#FBF8FC] p-4 text-sm font-medium text-[#563568] hover:bg-[#F1E8F5]">My Orders <span className="block mt-1 text-xs font-normal text-[#806F88]">{orders.length} orders</span></a><a href="#account-page-wishlist" className="rounded-xl border border-[#EEE5F1] bg-[#FBF8FC] p-4 text-sm font-medium text-[#563568] hover:bg-[#F1E8F5]">My Wishlist <span className="block mt-1 text-xs font-normal text-[#806F88]">View your saved pieces</span></a><a href="#account-page-addresses" className="rounded-xl border border-[#EEE5F1] bg-[#FBF8FC] p-4 text-sm font-medium text-[#563568] hover:bg-[#F1E8F5]">Saved Addresses <span className="block mt-1 text-xs font-normal text-[#806F88]">Manage delivery details</span></a><a href="#account-page-vouchers" className="rounded-xl border border-[#EEE5F1] bg-[#FBF8FC] p-4 text-sm font-medium text-[#563568] hover:bg-[#F1E8F5]">My Vouchers <span className="block mt-1 text-xs font-normal text-[#806F88]">See your personal vouchers</span></a></div></section>}
+            {activeSection === "orders" && <section id="orders" className="min-w-0 scroll-mt-24">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.2em] text-[color:var(--muted)]">Your purchases</p>
@@ -196,8 +209,9 @@ export const AccountPage: React.FC = () => {
                   })}
                 </div>
               )}
-            </section>
-            <div className="lg:col-start-2 space-y-6"><div id="addresses" className="scroll-mt-24"><CustomerAddressBook /></div>{customer && <div id="account-centre" className="scroll-mt-24"><CustomerAccountCentrePanel customer={customer} orders={orders} /></div>}</div>
+            </section>}
+            {activeSection === "addresses" && <section className="min-w-0"><CustomerAddressBook /></section>}
+            {["wishlist", "tracking", "reviews", "rewards", "vouchers", "notifications"].includes(activeSection) && <CustomerAccountCentrePanel customer={customer} orders={orders} activeTab={activeSection as "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications"} standalone /> }
           </div>
         ) : (
           <section className="max-w-xl mx-auto bg-white border border-[var(--border)] shadow-sm p-6 sm:p-10">
