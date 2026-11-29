@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShieldCheck, SlidersHorizontal, ShoppingBag, Star, Ticket, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShieldCheck, SlidersHorizontal, ShoppingBag, Star, Ticket, UserRound, X } from "lucide-react";
 import type { CustomerIdentity } from "../../types/customer";
 
 type Props = {
@@ -18,7 +18,7 @@ const primaryLinks = [
   { label: "My Reviews", href: "#account-page-reviews", icon: Star },
   { label: "Returns & Exchanges", href: "#account-page-returns", icon: RotateCcw },
 ];
-const benefitLinks = [
+const profileLinks = [\n  { label: "My Profile", href: "#account-page-profile", icon: UserRound },\n];\nconst benefitLinks = [
   { label: "Rewards & Referrals", href: "#account-page-rewards", icon: Gift },
   { label: "My Vouchers", href: "#account-page-vouchers", icon: Ticket },
 ];
