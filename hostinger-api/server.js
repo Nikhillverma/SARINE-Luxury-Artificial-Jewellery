@@ -16,6 +16,7 @@ import customerAccountCentreRouter from "./customerAccountCentre.js";
 import { customerSupportRouter, adminSupportRouter } from "./customerSupport.js";
 import customerOtpAuthRouter from "./customerOtpAuth.js";
 import customerGoogleAuthRouter from "./customerGoogleAuth.js";
+import customerAccountSecurityRouter, { ensureCustomerCommunicationPreferencesSchema } from "./customerAccountSecurity.js";
 import adminDatabaseAuditRouter from "./adminDatabaseAudit.js";
 import adminDatabaseBackupRouter, { scheduledBackupRouter } from "./databaseBackupRoutes.js";
 import { createDatabaseBackup, initializeBackupSystem } from "./databaseBackups.js";
@@ -358,6 +359,7 @@ app.use("/api/admin", (req, res, next) => {
 });
 app.use("/api/customer/auth", requireTrustedBrowserOrigin);
 app.use("/api/customer/account", requireTrustedBrowserOrigin);
+app.use("/api/customer", customerAccountSecurityRouter);
 app.use("/api/customer/account", customerAccountCentreRouter);
 app.use("/api/customer/support", requireTrustedBrowserOrigin);
 app.use("/api/customer/support", customerSupportRouter);
@@ -525,6 +527,7 @@ async function startServer() {
   await ensureOrderStatusSchema();
   await ensureContactInquiriesSchema();
   await ensureAdminActivitySchema();
+  await ensureCustomerCommunicationPreferencesSchema();
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`SARINE Hostinger API listening on port ${PORT}`);
   });
