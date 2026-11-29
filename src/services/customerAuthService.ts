@@ -36,6 +36,7 @@ export interface CustomerAccountOrderLine {
   productId: string;
   name: string;
   image?: string;
+  variantId?: string;
   sku?: string;
   variantLabel?: string;
   variantOptions?: Record<string, string>;
