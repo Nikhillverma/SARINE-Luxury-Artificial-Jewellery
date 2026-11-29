@@ -35,7 +35,7 @@ export const MyReviewsSection: React.FC<MyReviewsSectionProps> = ({ orders }) =>
     setError(null);
     try {
       const result = await customerAccountService.getReviews();
-      setReviews(result.reviews as ReviewRecord[]);
+      setReviews(result.reviews);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load your reviews.");
     } finally {
