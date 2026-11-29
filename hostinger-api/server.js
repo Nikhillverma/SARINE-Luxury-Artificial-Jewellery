@@ -17,6 +17,8 @@ import { customerSupportRouter, adminSupportRouter } from "./customerSupport.js"
 import customerOtpAuthRouter from "./customerOtpAuth.js";
 import customerGoogleAuthRouter from "./customerGoogleAuth.js";
 import adminDatabaseAuditRouter from "./adminDatabaseAudit.js";
+import adminDatabaseBackupRouter from "./databaseBackupRoutes.js";
+import { initializeBackupSystem } from "./databaseBackups.js";
 import adminOrdersRouter from "./adminOrders.js";
 import adminReturnsRouter from "./adminReturns.js";
 import adminRefundsRouter from "./adminRefunds.js";
@@ -438,6 +440,7 @@ app.use("/api/admin/auth", adminAuthRouter);
 app.use("/api/admin/activity", adminActivityRouter);
 app.use("/api/admin/customer-auth", adminCustomerAuthRouter);
 app.use("/api/admin/database-audit", adminDatabaseAuditRouter);
+app.use("/api/admin/database-backups", adminDatabaseBackupRouter);
 
 // Hostinger admin dashboard, category and product management
 app.use("/api/admin/dashboard", adminDashboardRouter);
@@ -515,6 +518,12 @@ async function startServer() {
   await ensureOrderStatusSchema();
   await ensureContactInquiriesSchema();
   await ensureAdminActivitySchema();
+  try {
+    await initializeBackupSystem();
+    console.log("[SARINE backup] Private backup storage initialized.");
+  } catch (backupError) {
+    console.error("[SARINE backup] Initialization failed; backup jobs will fail closed:", backupError.message);
+  }
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`SARINE Hostinger API listening on port ${PORT}`);
   });
