@@ -162,10 +162,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
           const list: string[] = raw ? JSON.parse(raw) : [];
           const updated = [found.id, ...list.filter((id) => id !== found.id)].slice(0, 8);
           localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(updated));
-          void customerAccountService.recordRecentlyViewed(found.id).catch(() => {});
         } catch {
           // Ignore unavailable browser storage.
         }
+        void customerAccountService.recordRecentlyViewed(found.id).catch(() => {});
 
         // Load non-critical product extras concurrently after the main product
         // is already renderable. A slow reviews/recommendations endpoint can no
