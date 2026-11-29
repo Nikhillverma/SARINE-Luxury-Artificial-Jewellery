@@ -154,6 +154,12 @@ interface NavItem {
       match: (p: string) => p.startsWith('/admin/reviews')
     },
     {
+      name: 'Personal Vouchers',
+      path: '/admin/customer-vouchers',
+      icon: Tag,
+      match: (p: string) => p.startsWith('/admin/customer-vouchers')
+    },
+    {
       name: 'Inventory & Suppliers',
       path: '/admin/inventory',
       icon: Boxes,
