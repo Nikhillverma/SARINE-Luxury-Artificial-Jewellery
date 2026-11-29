@@ -16,6 +16,7 @@ import {
   Sparkles,
   Heart,
   Wallet,
+  TicketPercent,
   MapPin,
   HelpCircle,
   Gift,
@@ -33,6 +34,7 @@ export type AccountSection =
   | 'plan-of-purchase'
   | 'wishlist'
   | 'wallet'
+  | 'vouchers'
   | 'addresses'
   | 'support'
   | 'how-to-earn'
@@ -95,6 +97,12 @@ export const AccountSidebar: React.FC<AccountSidebarProps> = ({
       icon: Wallet,
       badge: 'Coming Soon',
       badgeType: 'status' as const
+    },
+    {
+      id: 'vouchers' as AccountSection,
+      label: 'My Vouchers',
+      description: 'Personal discounts and voucher history',
+      icon: TicketPercent
     },
     {
       id: 'addresses' as AccountSection,
