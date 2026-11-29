@@ -18,6 +18,7 @@ import { adminLogout, getAdminSession, type AdminIdentity } from '../../lib/admi
 import {
   Home,
   Package,
+  MessageSquareText,
   Boxes,
   ShoppingBag,
   Users,
@@ -145,6 +146,12 @@ interface NavItem {
       path: '/admin/products',
       icon: Package,
       match: (p: string) => p.startsWith('/admin/products')
+    },
+    {
+      name: 'Product Reviews',
+      path: '/admin/reviews',
+      icon: MessageSquareText,
+      match: (p: string) => p.startsWith('/admin/reviews')
     },
     {
       name: 'Inventory & Suppliers',
