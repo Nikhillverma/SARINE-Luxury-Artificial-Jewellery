@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, Check, Copy, Heart, MessageSquareText, RefreshCw, Star, TicketPercent, Truck, Users } from "lucide-react";
+import { Bell, Check, Clock3, Copy, Gem, Heart, MessageSquareText, RefreshCw, Sparkles, Star, TicketPercent, Truck, Users } from "lucide-react";
 import { useWishlist } from "../../context/WishlistContext";
 import { customerAccountService, type CustomerNotificationRecord, type CustomerReviewRecord, type CustomerVoucherRecord } from "../../services/customerAccountService";
 import type { CustomerAccountOrder } from "../../services/customerAuthService";
@@ -178,35 +178,62 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
             <div>
               <p className="text-[10px] uppercase tracking-[0.2em] text-[color:var(--muted)]">The SARINE loyalty experience</p>
               <h3 className="mt-1 font-serif text-2xl text-[var(--plum)]">SARINE Privileges</h3>
-              <p className="mt-2 max-w-xl text-sm text-[color:var(--body)]">A place to follow your rewards journey, earned points and future member benefits.</p>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[color:var(--body)]">A place to follow your rewards journey, earned points and future member benefits.</p>
             </div>
-            <span className="inline-flex items-center rounded-full border border-[#DCCCE5] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-[#6B5675]">{rewards?.programmeActive ? "Active" : "Coming soon"}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DCC8] bg-[#FFFCF7] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#8A642F]"><Gem size={12}/> SARINE Member</span>
+              <span className="inline-flex items-center rounded-full border border-[#DCCCE5] bg-white px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-[#6B5675]">{rewards?.programmeActive ? "Active" : "Coming soon"}</span>
+            </div>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#EEE5F1] bg-white p-4">
-              <p className="text-[10px] uppercase tracking-wider text-[color:var(--muted)]">Available points</p>
-              <p className="mt-2 font-serif text-3xl text-[var(--plum)]">{(rewards?.balancePoints ?? 0).toLocaleString("en-IN")}</p>
-              <p className="mt-1 text-[11px] text-[color:var(--muted)]">Not redeemable yet</p>
+            <div className="group relative overflow-hidden rounded-xl border border-[#E8DDEB] bg-white p-4 sm:p-5 shadow-[0_3px_14px_rgba(74,29,92,0.035)]">
+              <span className="absolute inset-x-0 top-0 h-[2px] bg-[#B8893C]"/>
+              <p className="text-[10px] uppercase tracking-[0.13em] text-[color:var(--muted)]">Available points</p>
+              <p className="mt-3 font-serif text-3xl tabular-nums text-[var(--plum)]">{(rewards?.balancePoints ?? 0).toLocaleString("en-IN")}</p>
+              <p className="mt-1.5 text-[11px] text-[color:var(--muted)]">Not redeemable yet</p>
             </div>
-            <div className="rounded-xl border border-[#EEE5F1] bg-white p-4">
-              <p className="text-[10px] uppercase tracking-wider text-[color:var(--muted)]">Lifetime earned</p>
-              <p className="mt-2 font-serif text-3xl text-[var(--plum)]">{(rewards?.lifetimeEarned ?? 0).toLocaleString("en-IN")}</p>
-              <p className="mt-1 text-[11px] text-[color:var(--muted)]">Since joining SARINE</p>
+            <div className="group relative overflow-hidden rounded-xl border border-[#E8DDEB] bg-white p-4 sm:p-5 shadow-[0_3px_14px_rgba(74,29,92,0.035)]">
+              <span className="absolute inset-x-0 top-0 h-[2px] bg-[#D8C6DF]"/>
+              <p className="text-[10px] uppercase tracking-[0.13em] text-[color:var(--muted)]">Lifetime earned</p>
+              <p className="mt-3 font-serif text-3xl tabular-nums text-[var(--plum)]">{(rewards?.lifetimeEarned ?? 0).toLocaleString("en-IN")}</p>
+              <p className="mt-1.5 text-[11px] text-[color:var(--muted)]">Since joining SARINE</p>
             </div>
-            <div className="rounded-xl border border-[#EEE5F1] bg-white p-4">
-              <p className="text-[10px] uppercase tracking-wider text-[color:var(--muted)]">Lifetime redeemed</p>
-              <p className="mt-2 font-serif text-3xl text-[var(--plum)]">{(rewards?.lifetimeRedeemed ?? 0).toLocaleString("en-IN")}</p>
-              <p className="mt-1 text-[11px] text-[color:var(--muted)]">Points used</p>
+            <div className="group relative overflow-hidden rounded-xl border border-[#E8DDEB] bg-white p-4 sm:p-5 shadow-[0_3px_14px_rgba(74,29,92,0.035)]">
+              <span className="absolute inset-x-0 top-0 h-[2px] bg-[#D8C6DF]"/>
+              <p className="text-[10px] uppercase tracking-[0.13em] text-[color:var(--muted)]">Lifetime redeemed</p>
+              <p className="mt-3 font-serif text-3xl tabular-nums text-[var(--plum)]">{(rewards?.lifetimeRedeemed ?? 0).toLocaleString("en-IN")}</p>
+              <p className="mt-1.5 text-[11px] text-[color:var(--muted)]">Points used</p>
             </div>
           </div>
           {!rewards?.programmeActive && <p className="mt-4 rounded-lg border border-[#EEE5F1] bg-white/80 p-3 text-xs leading-relaxed text-[color:var(--body)]">The rewards programme is not active yet. Points earning, redemption and member benefits will only begin after SARINE publishes the programme rules. No purchases currently earn points.</p>}
         </div>
         <div className="rounded-xl border border-[var(--border)] bg-white p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3"><h4 className="font-serif text-lg text-[var(--plum)]">Points activity</h4><span className="text-[10px] text-[color:var(--muted)]">Latest 50 entries</span></div>
-          {!rewards?.transactions?.length ? <p className="mt-3 py-5 text-center text-sm text-[color:var(--body)]">Your points activity will appear here once the programme is active.</p> : <div className="mt-3 divide-y divide-[var(--border)]">{rewards.transactions.map((item, index) => <div key={String(item.createdAt || index) + "-" + index} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1"><p className="text-sm text-[var(--heading)]">{item.description || "Points adjustment"}</p><p className="mt-1 text-[11px] text-[color:var(--muted)]">{dateLabel(item.createdAt)}</p></div><div className="text-right"><p className={`text-sm font-semibold ${item.points >= 0 ? "text-emerald-700" : "text-[var(--heading)]"}`}>{item.points > 0 ? "+" : ""}{item.points.toLocaleString("en-IN")} pts</p><p className="text-[10px] text-[color:var(--muted)]">Balance {item.balanceAfter.toLocaleString("en-IN")}</p></div></div>)}</div>}
+          {!rewards?.transactions?.length ? <div className="mt-4 flex flex-col items-center rounded-lg border border-dashed border-[#E6DCE9] bg-[#FCFAFD] px-5 py-8 text-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F2EAF5] text-[#765B83]"><Clock3 size={19}/></span>
+            <p className="mt-3 text-sm font-medium text-[var(--plum)]">Your rewards story starts here</p>
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-[color:var(--body)]">Points activity will appear here once the SARINE Privileges programme launches.</p>
+          </div> : <div className="mt-3 divide-y divide-[var(--border)]">{rewards.transactions.map((item, index) => <div key={String(item.createdAt || index) + "-" + index} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1"><p className="text-sm text-[var(--heading)]">{item.description || "Points adjustment"}</p><p className="mt-1 text-[11px] text-[color:var(--muted)]">{dateLabel(item.createdAt)}</p></div><div className="text-right"><p className={`text-sm font-semibold ${item.points >= 0 ? "text-emerald-700" : "text-[var(--heading)]"}`}>{item.points > 0 ? "+" : ""}{item.points.toLocaleString("en-IN")} pts</p><p className="text-[10px] text-[color:var(--muted)]">Balance {item.balanceAfter.toLocaleString("en-IN")}</p></div></div>)}</div>}
         </div>
-        {referrals && <div className="rounded-xl border border-[var(--border)] bg-white p-4 sm:p-5"><h4 className="font-serif text-lg text-[var(--plum)]">Refer & Earn</h4><p className="mt-1 text-xs text-[color:var(--body)]">Your personal referral code</p><div className="mt-3 flex flex-wrap gap-2 items-center"><code className="bg-[var(--tint)] px-3 py-2">{referrals.referralCode}</code><button type="button" onClick={() => void copyCode(referrals.referralCode)} className="text-xs underline"><Copy size={12} className="inline"/> Copy</button></div><p className="mt-2 text-xs text-[color:var(--muted)]">Referral rewards are not active yet. Eligibility and benefits will be confirmed when the programme is launched.</p></div>}
-        <div className="rounded-xl border border-[var(--border)] bg-white p-4 sm:p-5"><h4 className="font-serif text-base text-[var(--plum)]">Have a referral code?</h4><label className="mt-2 block text-xs text-[color:var(--body)]">Enter a code shared with you<input value={referralInput} onChange={e=>setReferralInput(e.target.value.toUpperCase())} placeholder="SARINE-XXXXXXXX" maxLength={40} className="mt-2 w-full border border-[var(--border)] p-3 text-sm"/></label><button type="button" disabled={saving || !referralInput.trim()} onClick={()=>void applyReferral()} className="mt-3 min-h-10 px-4 bg-[var(--plum)] text-white text-xs transition-colors hover:bg-[#6A4A7B] disabled:opacity-50">Apply code</button></div>
+        {referrals && <div className="overflow-hidden rounded-xl border border-[#E8DDEB] bg-white">
+          <div className="border-b border-[#F0E9F2] bg-gradient-to-r from-[#FCFAFD] to-[#FFFCF7] px-4 py-4 sm:px-5">
+            <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F1EAF4] text-[#6B4D79]"><Users size={15}/></span><div><h4 className="font-serif text-lg text-[var(--plum)]">Refer & Earn</h4><p className="text-[11px] text-[color:var(--body)]">Share a little SARINE with someone you love.</p></div></div>
+          </div>
+          <div className="p-4 sm:p-5">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-[color:var(--muted)]">Your personal referral code</p>
+            <div className="mt-2 flex flex-col gap-2 rounded-lg border border-[#E9E0EC] bg-[#FCFAFD] p-2 sm:flex-row sm:items-center sm:justify-between">
+              <code className="break-all px-2 py-2 text-sm font-medium tracking-wide text-[var(--plum)]">{referrals.referralCode}</code>
+              <button type="button" onClick={() => void copyCode(referrals.referralCode)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-[#DCCCE5] bg-white px-4 text-xs font-medium text-[#563568] transition-colors hover:bg-[#F4EDF6]"><Copy size={13}/> Copy code</button>
+            </div>
+            <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[color:var(--muted)]"><span className="mt-0.5 shrink-0 text-[#A17A42]"><Sparkles size={13}/></span><span>Referral rewards are not active yet. Eligibility and benefits will be confirmed when the programme is launched.</span></p>
+          </div>
+        </div>}
+        <div className="rounded-xl border border-[var(--border)] bg-white p-4 sm:p-5">
+          <h4 className="font-serif text-base text-[var(--plum)]">Have a referral code?</h4>
+          <p className="mt-1 text-xs text-[color:var(--body)]">Enter a code shared with you.</p>
+          <label className="mt-3 block text-xs text-[color:var(--body)]"><span className="sr-only">Referral code</span><input value={referralInput} onChange={e=>setReferralInput(e.target.value.toUpperCase())} placeholder="SARINE-XXXXXXXX" maxLength={40} className="min-h-11 w-full rounded-md border border-[var(--border)] bg-white px-3 py-2.5 text-sm tracking-wide outline-none transition focus:border-[#9A7BA6] focus:ring-2 focus:ring-[#E9DDF0]"/></label>
+          <button type="button" disabled={saving || !referralInput.trim()} onClick={()=>void applyReferral()} className="mt-3 min-h-11 w-full rounded-md bg-[var(--plum)] px-4 text-xs font-medium text-white transition-colors hover:bg-[#6A4A7B] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">Apply code</button>
+        </div>
       </div>}
 
       {tab === "vouchers" && <div className="pt-5 space-y-3">
