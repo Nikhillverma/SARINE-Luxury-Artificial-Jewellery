@@ -647,7 +647,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
               </div>
 
               <div className="mt-3 space-y-2">
-                {!inStock && !hasVariants && <button type="button" disabled={productAlertBusy} onClick={() => void handleProductAlert("back_in_stock")} className="w-full min-h-11 border border-[#DCCCE5] bg-white px-4 text-xs font-medium text-[#563568] hover:bg-[#F7F0FA] disabled:opacity-50">{productAlertBusy ? "Saving…" : "Notify Me When Back in Stock"}</button>}
+                {product.stock <= 0 && <button type="button" disabled={productAlertBusy} onClick={() => void handleProductAlert("back_in_stock")} className="w-full min-h-11 border border-[#DCCCE5] bg-white px-4 text-xs font-medium text-[#563568] hover:bg-[#F7F0FA] disabled:opacity-50">{productAlertBusy ? "Saving…" : "Notify Me When Back in Stock"}</button>}
                 <button type="button" disabled={productAlertBusy} onClick={() => void handleProductAlert("price_drop")} className="w-full min-h-11 border border-[#DCCCE5] bg-white px-4 text-xs font-medium text-[#563568] hover:bg-[#F7F0FA] disabled:opacity-50">{productAlertBusy ? "Saving…" : "Alert Me When Price Drops"}</button>
                 {productAlertNotice && <p role="status" className="text-xs text-[#563568]">{productAlertNotice}</p>}
               </div>
