@@ -17,6 +17,7 @@ import {
   Heart,
   Wallet,
   TicketPercent,
+  MessageSquareText,
   MapPin,
   HelpCircle,
   Gift,
@@ -35,6 +36,7 @@ export type AccountSection =
   | 'wishlist'
   | 'wallet'
   | 'vouchers'
+  | 'reviews'
   | 'addresses'
   | 'support'
   | 'how-to-earn'
@@ -103,6 +105,12 @@ export const AccountSidebar: React.FC<AccountSidebarProps> = ({
       label: 'My Vouchers',
       description: 'Personal discounts and voucher history',
       icon: TicketPercent
+    },
+    {
+      id: 'reviews' as AccountSection,
+      label: 'My Reviews',
+      description: 'Review delivered purchases',
+      icon: MessageSquareText
     },
     {
       id: 'addresses' as AccountSection,
