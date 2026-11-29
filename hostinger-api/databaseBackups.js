@@ -109,14 +109,15 @@ async function buildSqlDump(connection, database) {
   return chunks.join("\n") + "\n";
 }
 
-export async function createScheduledDatabaseBackup(token) {
+export async function createScheduledDatabaseBackup(token, type = "daily") {
   const config = await loadConfig();
   const supplied = Buffer.from(String(token || ""));
   const expected = Buffer.from(String(config.cronToken || ""));
   if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
     throw new Error("Scheduled backup authentication failed.");
   }
-  return createDatabaseBackup("daily");
+  if (!["daily", "pre-migration"].includes(type)) throw new Error("Unsupported scheduled backup type.");
+  return createDatabaseBackup(type);
 }
 
 export async function createDatabaseBackup(type = "pre-migration") {
