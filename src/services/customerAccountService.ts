@@ -16,6 +16,16 @@ export interface CustomerReviewRecord {
   createdAt: string | null;
 }
 
+export interface CustomerNotificationRecord {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  actionUrl: string | null;
+  readAt: string | null;
+  createdAt: string | null;
+}
+
 export interface CustomerVoucherRecord {
   id: string;
   source: string;
@@ -87,7 +97,7 @@ export const customerAccountService = {
     return accountRequest<{ vouchers: CustomerVoucherRecord[] }>("vouchers");
   },
   async getNotifications() {
-    return accountRequest<{ unreadCount: number; notifications: Array<Record<string, unknown>> }>("notifications");
+    return accountRequest<{ unreadCount: number; notifications: CustomerNotificationRecord[] }>("notifications");
   },
   async markNotificationRead(id: string) {
     return accountRequest(`notifications/${encodeURIComponent(id)}/read`, { method: "PATCH" });
