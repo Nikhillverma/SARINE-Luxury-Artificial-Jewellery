@@ -29,7 +29,7 @@ export const CustomerProductFeaturesSection: React.FC = () => {
         catch { return []; }
       })();
       const orderedIds = [...new Set([...ids, ...localIds])].slice(0, 12);
-      const products = await productService.getProductsByIds(orderedIds, { includeAll: true });
+      const [artificialProducts, demiFineProducts] = await Promise.all([\n        productService.getProductsByIds(orderedIds, { includeAll: true, productCollection: "artificial" }),\n        productService.getProductsByIds(orderedIds, { includeAll: true, productCollection: "demi-fine" })\n      ]);\n      const products = [...artificialProducts, ...demiFineProducts];
       const byId = new Map(products.map(product => [product.id, product]));
       setRecentProducts(orderedIds.map(id => byId.get(id)).filter((item): item is Product => Boolean(item)));
       setAlerts(alertRows);
