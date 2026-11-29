@@ -3,6 +3,34 @@ const API_BASE = (
   (import.meta.env.DEV ? "/api" : "https://lavender-goldfish-844589.hostingersite.com/api")
 ).replace(/\/+$/, "");
 
+export interface CustomerReviewRecord {
+  id: string;
+  productId: string;
+  orderId: string;
+  rating: number;
+  title: string;
+  comment: string;
+  status: string;
+  adminReply: string | null;
+  imageUrls: string | null;
+  createdAt: string | null;
+}
+
+export interface CustomerVoucherRecord {
+  id: string;
+  source: string;
+  code: string;
+  discountType: "percentage" | "fixed";
+  discountValue: number;
+  minimumOrder: number;
+  maximumDiscount: number | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  status: string;
+  redeemedOrderNumber: string | null;
+  createdAt: string | null;
+}
+
 async function accountRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}/customer/account/${path}`, {
     ...options,
@@ -47,7 +75,7 @@ export const customerAccountService = {
     }>(`orders/${encodeURIComponent(orderNumber)}/timeline`);
   },
   async getReviews() {
-    return accountRequest<{ reviews: Array<Record<string, unknown>> }>("reviews");
+    return accountRequest<{ reviews: CustomerReviewRecord[] }>("reviews");
   },
   async submitReview(input: { orderNumber: string; productId: string; rating: number; title: string; comment: string }) {
     return accountRequest("reviews", { method: "POST", body: JSON.stringify(input) });
@@ -56,7 +84,7 @@ export const customerAccountService = {
     return accountRequest<{ balancePoints: number; lifetimeEarned: number; lifetimeRedeemed: number; programmeActive: boolean; transactions: Array<Record<string, unknown>> }>("rewards");
   },
   async getVouchers() {
-    return accountRequest<{ vouchers: Array<Record<string, unknown>> }>("vouchers");
+    return accountRequest<{ vouchers: CustomerVoucherRecord[] }>("vouchers");
   },
   async getNotifications() {
     return accountRequest<{ unreadCount: number; notifications: Array<Record<string, unknown>> }>("notifications");
