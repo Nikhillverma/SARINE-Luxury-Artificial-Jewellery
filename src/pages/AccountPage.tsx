@@ -101,7 +101,12 @@ export const AccountPage: React.FC = () => {
     setActionMessage("");
     setOrdersError("");
     try {
-      const products = await productService.getProductsByIds([...new Set(order.lines.map(line => line.productId).filter(Boolean))], { includeAll: true });
+      const productIds = [...new Set(order.lines.map(line => line.productId).filter(Boolean))];
+      const [artificialProducts, demiFineProducts] = await Promise.all([
+        productService.getProductsByIds(productIds, { includeAll: true, productCollection: "artificial" }),
+        productService.getProductsByIds(productIds, { includeAll: true, productCollection: "demi-fine" })
+      ]);
+      const products = [...artificialProducts, ...demiFineProducts];
       const byId = new Map(products.map(product => [product.id, product]));
       let added = 0;
       let skipped = 0;
