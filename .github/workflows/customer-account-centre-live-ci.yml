@@ -1,0 +1,25 @@
+name: Customer Account Centre live integration
+on:
+  push:
+    branches:
+      - integrate/customer-account-centre-live
+  pull_request:
+    branches:
+      - fix/google-customer-login-button
+    paths:
+      - "src/components/account/CustomerAccountCentrePanel.tsx"
+      - "src/services/customerAccountService.ts"
+      - "src/pages/AccountPage.tsx"
+      - "src/context/WishlistContext.tsx"
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
