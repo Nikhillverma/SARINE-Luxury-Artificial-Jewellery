@@ -33,7 +33,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
   const [vouchers, setVouchers] = useState<CustomerVoucherRecord[]>([]);
   const [notifications, setNotifications] = useState<CustomerNotificationRecord[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [rewards, setRewards] = useState<{ balancePoints: number; lifetimeEarned: number; lifetimeRedeemed: number; programmeActive: boolean } | null>(null);
+  const [rewards, setRewards] = useState<{ balancePoints: number; lifetimeEarned: number; lifetimeRedeemed: number; programmeActive: boolean; transactions: Array<{ type: string; points: number; balanceAfter: number; description: string; createdAt: string | null }> } | null>(null);
   const [referrals, setReferrals] = useState<{ referralCode: string; referrals: Array<{ status: string; attributedAt: string | null }>; rewardsEnabled: boolean } | null>(null);
   const [referralInput, setReferralInput] = useState("");
   const [reviewKey, setReviewKey] = useState("");
@@ -172,12 +172,41 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
         <p className="text-[11px] text-[color:var(--muted)]">Reviews are accepted only after the server confirms delivery and are held for moderation.</p>
       </div>}
 
-      {tab === "rewards" && <div className="pt-5 space-y-4">
-        <h3 className="font-serif text-xl text-[var(--plum)]">Rewards & Refer a Friend</h3>
-        <div className="border border-[var(--border)] p-4"><p className="text-[10px] uppercase tracking-wide">Points balance</p><p className="font-serif text-2xl">{rewards?.balancePoints ?? "—"} points</p><p className="text-xs">Lifetime earned {rewards?.lifetimeEarned ?? 0} · redeemed {rewards?.lifetimeRedeemed ?? 0}</p><p className="mt-2 text-xs text-[color:var(--muted)]">Points earning and redemption are not active yet.</p></div>
-        {referrals && <div className="border border-[var(--border)] p-4"><p className="text-sm font-medium">Your referral code</p><div className="mt-2 flex flex-wrap gap-2 items-center"><code className="bg-[var(--tint)] px-3 py-2">{referrals.referralCode}</code><button type="button" onClick={() => void copyCode(referrals.referralCode)} className="text-xs underline"><Copy size={12} className="inline"/> Copy</button></div><p className="mt-2 text-xs text-[color:var(--body)]">Referral rewards are disabled until the programme rules are approved.</p></div>}
-        <div className="border border-[var(--border)] p-4"><label className="block text-xs">Apply a referral code<input value={referralInput} onChange={e=>setReferralInput(e.target.value.toUpperCase())} placeholder="SARINE-XXXXXXXX" maxLength={40} className="mt-2 w-full border p-2"/></label><button type="button" disabled={saving || !referralInput.trim()} onClick={()=>void applyReferral()} className="mt-2 px-4 py-2 bg-[var(--plum)] text-white text-xs disabled:opacity-50">Apply code</button></div>
-        <p className="text-xs text-[color:var(--muted)]">Birthday rewards are not part of the programme.</p>
+      {tab === "rewards" && <div className="pt-5 space-y-5">
+        <div className="rounded-2xl border border-[#E7DCEB] bg-gradient-to-br from-[#FBF8FC] via-white to-[#F7F0FA] p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[color:var(--muted)]">The SARINE loyalty experience</p>
+              <h3 className="mt-1 font-serif text-2xl text-[var(--plum)]">SARINE Privileges</h3>
+              <p className="mt-2 max-w-xl text-sm text-[color:var(--body)]">A place to follow your rewards journey, earned points and future member benefits.</p>
+            </div>
+            <span className="inline-flex items-center rounded-full border border-[#DCCCE5] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-[#6B5675]">{rewards?.programmeActive ? "Active" : "Coming soon"}</span>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-[#EEE5F1] bg-white p-4">
+              <p className="text-[10px] uppercase tracking-wider text-[color:var(--muted)]">Available points</p>
+              <p className="mt-2 font-serif text-3xl text-[var(--plum)]">{(rewards?.balancePoints ?? 0).toLocaleString("en-IN")}</p>
+              <p className="mt-1 text-[11px] text-[color:var(--muted)]">Not redeemable yet</p>
+            </div>
+            <div className="rounded-xl border border-[#EEE5F1] bg-white p-4">
+              <p className="text-[10px] uppercase tracking-wider text-[color:var(--muted)]">Lifetime earned</p>
+              <p className="mt-2 font-serif text-3xl text-[var(--plum)]">{(rewards?.lifetimeEarned ?? 0).toLocaleString("en-IN")}</p>
+              <p className="mt-1 text-[11px] text-[color:var(--muted)]">Since joining SARINE</p>
+            </div>
+            <div className="rounded-xl border border-[#EEE5F1] bg-white p-4">
+              <p className="text-[10px] uppercase tracking-wider text-[color:var(--muted)]">Lifetime redeemed</p>
+              <p className="mt-2 font-serif text-3xl text-[var(--plum)]">{(rewards?.lifetimeRedeemed ?? 0).toLocaleString("en-IN")}</p>
+              <p className="mt-1 text-[11px] text-[color:var(--muted)]">Points used</p>
+            </div>
+          </div>
+          {!rewards?.programmeActive && <p className="mt-4 rounded-lg border border-[#EEE5F1] bg-white/80 p-3 text-xs leading-relaxed text-[color:var(--body)]">The rewards programme is not active yet. Points earning, redemption and member benefits will only begin after SARINE publishes the programme rules. No purchases currently earn points.</p>}
+        </div>
+        <div className="rounded-xl border border-[var(--border)] bg-white p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3"><h4 className="font-serif text-lg text-[var(--plum)]">Points activity</h4><span className="text-[10px] text-[color:var(--muted)]">Latest 50 entries</span></div>
+          {!rewards?.transactions?.length ? <p className="mt-3 py-5 text-center text-sm text-[color:var(--body)]">Your points activity will appear here once the programme is active.</p> : <div className="mt-3 divide-y divide-[var(--border)]">{rewards.transactions.map((item, index) => <div key={String(item.createdAt || index) + "-" + index} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1"><p className="text-sm text-[var(--heading)]">{item.description || "Points adjustment"}</p><p className="mt-1 text-[11px] text-[color:var(--muted)]">{dateLabel(item.createdAt)}</p></div><div className="text-right"><p className={`text-sm font-semibold ${item.points >= 0 ? "text-emerald-700" : "text-[var(--heading)]"}`}>{item.points > 0 ? "+" : ""}{item.points.toLocaleString("en-IN")} pts</p><p className="text-[10px] text-[color:var(--muted)]">Balance {item.balanceAfter.toLocaleString("en-IN")}</p></div></div>)}</div>}
+        </div>
+        {referrals && <div className="rounded-xl border border-[var(--border)] bg-white p-4 sm:p-5"><h4 className="font-serif text-lg text-[var(--plum)]">Refer & Earn</h4><p className="mt-1 text-xs text-[color:var(--body)]">Your personal referral code</p><div className="mt-3 flex flex-wrap gap-2 items-center"><code className="bg-[var(--tint)] px-3 py-2">{referrals.referralCode}</code><button type="button" onClick={() => void copyCode(referrals.referralCode)} className="text-xs underline"><Copy size={12} className="inline"/> Copy</button></div><p className="mt-2 text-xs text-[color:var(--muted)]">Referral rewards are not active yet. Eligibility and benefits will be confirmed when the programme is launched.</p></div>}
+        <div className="rounded-xl border border-[var(--border)] bg-white p-4 sm:p-5"><h4 className="font-serif text-base text-[var(--plum)]">Have a referral code?</h4><label className="mt-2 block text-xs text-[color:var(--body)]">Enter a code shared with you<input value={referralInput} onChange={e=>setReferralInput(e.target.value.toUpperCase())} placeholder="SARINE-XXXXXXXX" maxLength={40} className="mt-2 w-full border border-[var(--border)] p-3 text-sm"/></label><button type="button" disabled={saving || !referralInput.trim()} onClick={()=>void applyReferral()} className="mt-3 min-h-10 px-4 bg-[var(--plum)] text-white text-xs transition-colors hover:bg-[#6A4A7B] disabled:opacity-50">Apply code</button></div>
       </div>}
 
       {tab === "vouchers" && <div className="pt-5 space-y-3">
