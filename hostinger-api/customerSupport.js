@@ -16,46 +16,6 @@ const ticketLimiter = rateLimit({
 });
 const CATEGORIES = new Set(["general", "order", "delivery", "payment", "return", "product", "other"]);
 const STATUSES = new Set(["open", "in_progress", "waiting_customer", "resolved", "closed"]);
-let schemaReady;
-
-async function ensureSupportSchema() {
-  if (!schemaReady) {
-    schemaReady = (async () => {
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS customer_support_tickets (
-          id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-          ticket_number VARCHAR(32) NOT NULL UNIQUE,
-          customer_id VARCHAR(191) NOT NULL,
-          order_id VARCHAR(191) NULL,
-          order_number VARCHAR(32) NULL,
-          category VARCHAR(32) NOT NULL,
-          subject VARCHAR(120) NOT NULL,
-          status VARCHAR(24) NOT NULL DEFAULT 'open',
-          created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-          updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-          INDEX idx_customer_support_customer (customer_id, updated_at),
-          INDEX idx_customer_support_status (status, updated_at),
-          INDEX idx_customer_support_order (order_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-      `);
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS customer_support_messages (
-          id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-          ticket_id BIGINT UNSIGNED NOT NULL,
-          sender_type VARCHAR(16) NOT NULL,
-          sender_id VARCHAR(191) NOT NULL,
-          message TEXT NOT NULL,
-          created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-          INDEX idx_support_messages_ticket (ticket_id, created_at),
-          CONSTRAINT fk_support_messages_ticket FOREIGN KEY (ticket_id)
-            REFERENCES customer_support_tickets(id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-      `);
-    })().catch(error => { schemaReady = null; throw error; });
-  }
-  return schemaReady;
-}
-
 function ticketNumber() {
   return `SAR-SUP-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
 }
@@ -104,7 +64,6 @@ customerRouter.get("/", async (req, res, next) => {
     res.set("Cache-Control", "no-store");
     const customer = await getAuthenticatedCustomer(req);
     if (!customer) return res.status(401).json({ error: "Please sign in to view your support requests." });
-    await ensureSupportSchema();
     const [rows] = await pool.execute(
       `SELECT id, ticket_number, order_number, category, subject, status, created_at, updated_at
        FROM customer_support_tickets WHERE customer_id = ?
@@ -122,8 +81,7 @@ customerRouter.post("/", ticketLimiter, async (req, res, next) => {
     res.set("Cache-Control", "no-store");
     const customer = await getAuthenticatedCustomer(req);
     if (!customer) return res.status(401).json({ error: "Please sign in to contact SARINE support." });
-    await ensureSupportSchema();
-    const category = String(req.body?.category || "").trim().toLowerCase();
+      const category = String(req.body?.category || "").trim().toLowerCase();
     const subject = String(req.body?.subject || "").trim();
     const message = String(req.body?.message || "").trim();
     const orderNumber = String(req.body?.orderNumber || "").trim().toUpperCase();
@@ -168,7 +126,6 @@ customerRouter.post("/:id/messages", ticketLimiter, async (req, res, next) => {
     res.set("Cache-Control", "no-store");
     const customer = await getAuthenticatedCustomer(req);
     if (!customer) return res.status(401).json({ error: "Please sign in to reply." });
-    await ensureSupportSchema();
     const id = Number.parseInt(String(req.params.id), 10);
     const message = String(req.body?.message || "").trim();
     if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: "Invalid support ticket." });
