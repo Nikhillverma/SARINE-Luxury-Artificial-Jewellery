@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Bell, ChevronRight, Gift, Heart, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, ShoppingBag, Star, Ticket, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowLeft, Bell, ChevronRight, Gift, Heart, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, ShoppingBag, Star, Ticket, X } from "lucide-react";
 import type { CustomerIdentity } from "../../types/customer";
 
 type Props = {
@@ -27,6 +27,11 @@ const benefitLinks = [
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 1023px)").matches) setOpen(true);
+  }, []);
+
   const linkClass = "group flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[#594B60] transition-colors hover:bg-[#E9DDF0] hover:text-[#563568] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0]";
   const content = (
     <aside className="flex h-full min-h-[620px] flex-col rounded-2xl border border-[#EEE5F1] bg-[#F7F0FA] p-4 sm:p-5 shadow-[0_8px_30px_rgba(86,53,104,0.05)]">
@@ -62,6 +67,7 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
           {error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
         </div>
       </div>
+      <button type="button" onClick={close} className="mt-4 flex min-h-11 w-full items-center gap-2 rounded-lg border border-[#DCCCE5] bg-white px-3 text-sm font-semibold text-[#563568] transition-colors hover:bg-[#E9DDF0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0] lg:hidden"><ArrowLeft size={17}/>Back to account</button>
     </aside>
   );
   return (
