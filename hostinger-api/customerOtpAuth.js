@@ -336,8 +336,8 @@ router.post("/identity/link/request", requestLimiter, async (req, res, next) => 
     if (!rows.length) return res.status(403).json({ error: "This customer account is not currently available." });
     const row = rows[0];
     const currentValue = method === "email" ? (row.email_normalized || normalizeCustomerEmail(row.email)) : (row.phone_normalized || normalizePhone(row.phone));
-    if (currentValue && currentValue !== identifier) {
-      return res.status(409).json({ error: "This account already has a different contact method. Contact SARINE support to change it safely." });
+    if (method === "email" && currentValue && currentValue !== identifier) {
+      return res.status(409).json({ error: "This account already has a different email address. Contact SARINE support to change it safely." });
     }
     if (method === "email" && currentValue === identifier && row.email_verified_at) return res.json({ alreadyLinked: true });
     if (method === "phone" && row.phone_normalized === identifier) return res.json({ alreadyLinked: true });
@@ -410,11 +410,6 @@ router.post("/identity/link/verify", verifyLimiter, async (req, res, next) => {
         [challenge.identifier, challenge.identifier, customer.id]
       );
     } else if (challenge.method === "phone") {
-      const currentPhone = customer.phone_normalized || normalizePhone(customer.phone);
-      if (currentPhone && currentPhone !== challenge.identifier) {
-        await connection.rollback();
-        return res.status(409).json({ error: "This account already has a different mobile number. Contact SARINE support to change it safely." });
-      }
       const [owners] = await connection.execute(
         "SELECT id FROM customers WHERE phone_normalized = ? AND id <> ? LIMIT 1",
         [challenge.identifier, customer.id]
