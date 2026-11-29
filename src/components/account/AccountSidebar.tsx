@@ -21,7 +21,6 @@ const primaryLinks = [
 ];
 const profileLinks = [
   { label: "My Profile", href: "#account-page-profile", icon: UserRound },
-  { label: "Style Preferences", href: "#account-page-style-preferences", icon: Sparkles },
 ];
 const benefitLinks = [
   { label: "Rewards & Referrals", href: "#account-page-rewards", icon: Gift },
@@ -34,6 +33,7 @@ const settingsLinks = [
 const assistanceLinks = [
   { label: "Notifications", href: "#account-page-notifications", icon: Bell },
   { label: "My Support", href: "#account-page-support", icon: Headset },
+  { label: "Style Preferences", href: "#account-page-style-preferences", icon: Sparkles },
   { label: "Jewellery Care Guide", href: "#account-page-care-guide", icon: BookOpen },
 ];
 
