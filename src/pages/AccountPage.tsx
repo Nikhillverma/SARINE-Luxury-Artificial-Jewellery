@@ -9,6 +9,8 @@ import { customerAuthService, type CustomerAccountOrder } from "../services/cust
 import type { CustomerIdentity } from "../types/customer";
 import { formatInr } from "../utils/currency";
 import { AccountSidebar } from "../components/account/AccountSidebar";
+import { MySupportSection } from "../components/account/MySupportSection";
+import { ReturnsExchangesSection } from "../components/account/ReturnsExchangesSection";
 
 type ReturnType = "return" | "exchange";
 
@@ -32,12 +34,12 @@ export const AccountPage: React.FC = () => {
   const [returnReason, setReturnReason] = useState("Item arrived damaged or scratched");
   const [returnNotes, setReturnNotes] = useState("");
   const [actionMessage, setActionMessage] = useState("");
-  type AccountSection = "overview" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications";
+  type AccountSection = "overview" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications" | "returns" | "support";
   const [activeSection, setActiveSection] = useState<AccountSection>("overview");
 
   useEffect(() => {
     const syncSection = () => {
-      const match = window.location.hash.match(/^#account-page-(overview|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications)$/);
+      const match = window.location.hash.match(/^#account-page-(overview|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications|returns|support)$/);
       setActiveSection((match?.[1] as AccountSection) || "overview");
     };
     syncSection();
@@ -211,6 +213,8 @@ export const AccountPage: React.FC = () => {
               )}
             </section>}
             {activeSection === "addresses" && <section className="min-w-0"><CustomerAddressBook /></section>}
+            {activeSection === "returns" && <ReturnsExchangesSection orders={orders} onRefreshOrders={loadOrders} />}
+            {activeSection === "support" && <MySupportSection orders={orders} />}
             {["wishlist", "tracking", "reviews", "rewards", "vouchers", "notifications"].includes(activeSection) && <CustomerAccountCentrePanel customer={customer} orders={orders} activeTab={activeSection as "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications"} standalone /> }
           </div>
         ) : (
