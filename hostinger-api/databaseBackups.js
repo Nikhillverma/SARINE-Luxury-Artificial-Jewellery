@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
 import mysql from "mysql2/promise";
 
-const ACCOUNT_HOME = process.env.HOME || "/home/u517551008";
+const ACCOUNT_HOME = "/home/u517551008";
 export const BACKUP_DIR = process.env.SARINE_BACKUP_DIR || path.join(ACCOUNT_HOME, "sarine-backups");
 const CONFIG_FILE = path.join(BACKUP_DIR, ".backup-config.json");
 const DAILY_RETENTION = 14;
