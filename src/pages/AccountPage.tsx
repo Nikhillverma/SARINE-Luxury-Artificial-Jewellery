@@ -65,7 +65,7 @@ import {
 export const AccountPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { wishlistProducts, count: wishlistCount, openWishlist, removeFromWishlist } = useWishlist();
+  const { wishlistProducts, count: wishlistCount, openWishlist, removeFromWishlist, syncWithAccount, disconnectAccount } = useWishlist();
   const { addItem, openDrawer } = useCart();
 
   // Authentication State
@@ -141,6 +141,19 @@ export const AccountPage: React.FC = () => {
     });
     return () => { active = false; };
   }, []);
+
+  // Keep the signed-in customer's wishlist in MariaDB and restore the
+  // separate guest list after sign-out. Guest browsing remains local-only.
+  useEffect(() => {
+    if (loadingAuth) return;
+    if (currentUser) {
+      syncWithAccount().catch((error) => {
+        console.error("[AccountPage] Failed to synchronize customer wishlist:", error);
+      });
+    } else {
+      disconnectAccount();
+    }
+  }, [loadingAuth, currentUser, syncWithAccount, disconnectAccount]);
 
   // 2. Fetch Customer Orders when signed in
   const loadOrders = useCallback(async () => {
