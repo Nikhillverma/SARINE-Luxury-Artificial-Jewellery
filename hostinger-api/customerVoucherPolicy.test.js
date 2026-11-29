@@ -7,12 +7,17 @@ import {
   releaseCustomerVoucherForCancelledOrder
 } from "./customerVoucherPolicy.js";
 
-function fakeConnection({ rows = [], affectedRows = 1 } = {}) {
+function fakeConnection({ rows = [], affectedRows = 1, missingTable = false } = {}) {
   const calls = [];
   return {
     calls,
     async execute(sql, values = []) {
       calls.push({ sql, values });
+      if (missingTable && sql.includes("customer_vouchers")) {
+        const error = new Error("Table 'sarine_test.customer_vouchers' doesn't exist");
+        error.code = "ER_NO_SUCH_TABLE";
+        throw error;
+      }
       if (sql.startsWith("SELECT * FROM customer_vouchers")) return [rows];
       if (sql.startsWith("SELECT id, status FROM customer_vouchers")) return [rows];
       return [{ affectedRows }];
@@ -82,4 +87,13 @@ test("does not reserve a voucher when a concurrent checkout already consumed it"
     reserveCustomerVoucher(connection, baseVoucher, "SAR-000126", "reserved"),
     /just been used/
   );
+});
+
+test("keeps existing coupon checkout and payment settlement compatible before voucher migration", async () => {
+  const connection = fakeConnection({ missingTable: true });
+  assert.equal(await lockAndValidateCustomerVoucher(connection, "PUBLIC-CODE", "customer-1", 1500), null);
+  await confirmCustomerVoucher(connection, "SAR-000127");
+  const release = await releaseCustomerVoucherForCancelledOrder(connection, "SAR-000127");
+  assert.equal(release.released, false);
+  assert.equal(release.migrationPending, true);
 });
