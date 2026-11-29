@@ -18,7 +18,9 @@ const primaryLinks = [
   { label: "My Reviews", href: "#account-page-reviews", icon: Star },
   { label: "Returns & Exchanges", href: "#account-page-returns", icon: RotateCcw },
 ];
-const profileLinks = [\n  { label: "My Profile", href: "#account-page-profile", icon: UserRound },\n];\nconst benefitLinks = [
+const profileLinks = [
+  { label: "My Profile", href: "#account-page-profile", icon: UserRound },
+];\nconst benefitLinks = [
   { label: "Rewards & Referrals", href: "#account-page-rewards", icon: Gift },
   { label: "My Vouchers", href: "#account-page-vouchers", icon: Ticket },
 ];
