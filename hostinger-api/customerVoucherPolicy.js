@@ -5,15 +5,27 @@
  * Voucher discount terms are read from the customer's own MariaDB voucher row;
  * no reward values or issuance rules are created here.
  */
+function isMissingVoucherTable(error) {
+  return error?.code === "ER_NO_SUCH_TABLE";
+}
+
 export async function lockAndValidateCustomerVoucher(connection, codeInput, customerId, subtotal) {
   const code = String(codeInput || "").trim().toUpperCase();
   if (!code) return null;
   if (!customerId) return null;
 
-  const [rows] = await connection.execute(
-    "SELECT * FROM customer_vouchers WHERE code = ? LIMIT 1 FOR UPDATE",
-    [code]
-  );
+  let rows;
+  try {
+    [rows] = await connection.execute(
+      "SELECT * FROM customer_vouchers WHERE code = ? LIMIT 1 FOR UPDATE",
+      [code]
+    );
+  } catch (error) {
+    // Before the account-centre migration is applied, there cannot be personal
+    // vouchers yet. Preserve the existing public-coupon checkout path.
+    if (isMissingVoucherTable(error)) return null;
+    throw error;
+  }
   const voucher = rows[0];
   if (!voucher) return null;
   if (String(voucher.customer_id) !== String(customerId)) {
@@ -69,17 +81,29 @@ export async function reserveCustomerVoucher(connection, voucher, orderNumber, s
 }
 
 export async function confirmCustomerVoucher(connection, orderNumber) {
-  await connection.execute(
-    "UPDATE customer_vouchers SET status = 'redeemed', updated_at = UTC_TIMESTAMP(3) WHERE redeemed_order_number = ? AND status = 'reserved'",
-    [orderNumber]
-  );
+  try {
+    await connection.execute(
+      "UPDATE customer_vouchers SET status = 'redeemed', updated_at = UTC_TIMESTAMP(3) WHERE redeemed_order_number = ? AND status = 'reserved'",
+      [orderNumber]
+    );
+  } catch (error) {
+    // Existing orders without personal vouchers must still settle before the
+    // optional account-centre migration has been installed.
+    if (!isMissingVoucherTable(error)) throw error;
+  }
 }
 
 export async function releaseCustomerVoucherForCancelledOrder(connection, orderNumber) {
-  const [rows] = await connection.execute(
-    "SELECT id, status FROM customer_vouchers WHERE redeemed_order_number = ? LIMIT 1 FOR UPDATE",
-    [orderNumber]
-  );
+  let rows;
+  try {
+    [rows] = await connection.execute(
+      "SELECT id, status FROM customer_vouchers WHERE redeemed_order_number = ? LIMIT 1 FOR UPDATE",
+      [orderNumber]
+    );
+  } catch (error) {
+    if (isMissingVoucherTable(error)) return { released: false, migrationPending: true };
+    throw error;
+  }
   const voucher = rows[0];
   if (!voucher || !["reserved", "redeemed"].includes(voucher.status)) return { released: false };
   await connection.execute(
