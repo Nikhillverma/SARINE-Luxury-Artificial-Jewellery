@@ -28,6 +28,6 @@ jobs:
       - name: Install backend dependencies
         run: npm ci
       - name: Check customer authentication route syntax
-        run: node --check customerOtpAuth.js && node --check customerGoogleAuth.js && node --check customerAuth.js && node --check customerAccountCentre.js && node --check adminProducts.js && node --check adminCustomerAuth.js
+        run: node --check customerOtpAuth.js && node --check customerGoogleAuth.js && node --check customerAuth.js && node --check customerAccountCentre.js && node --check customerNotificationPolicy.js && node --check orders.js && node --check paymentSettlement.js && node --check adminOrders.js && node --check adminProducts.js && node --check adminCustomerAuth.js
       - name: Run backend test suite
         run: npm test
