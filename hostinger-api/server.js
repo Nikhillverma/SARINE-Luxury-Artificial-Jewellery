@@ -13,6 +13,7 @@ import { ensureContactInquiriesSchema } from "./contactInquirySchema.js";
 import adminCustomerAuthRouter from "./adminCustomerAuth.js";
 import customerAuthRouter from "./customerAuth.js";
 import customerAccountCentreRouter from "./customerAccountCentre.js";
+import customerProductFeaturesRouter from "./customerProductFeatures.js";
 import { customerSupportRouter, adminSupportRouter } from "./customerSupport.js";
 import customerOtpAuthRouter from "./customerOtpAuth.js";
 import customerGoogleAuthRouter from "./customerGoogleAuth.js";
@@ -359,8 +360,10 @@ app.use("/api/admin", (req, res, next) => {
 });
 app.use("/api/customer/auth", requireTrustedBrowserOrigin);
 app.use("/api/customer/account", requireTrustedBrowserOrigin);
+app.use("/api/customer/product-features", requireTrustedBrowserOrigin);
 app.use("/api/customer", customerAccountSecurityRouter);
 app.use("/api/customer/account", customerAccountCentreRouter);
+app.use("/api/customer/product-features", customerProductFeaturesRouter);
 app.use("/api/customer/support", requireTrustedBrowserOrigin);
 app.use("/api/customer/support", customerSupportRouter);
 app.use("/api/admin/support", adminSupportRouter);
