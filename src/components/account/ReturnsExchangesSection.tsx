@@ -37,8 +37,7 @@ export const ReturnsExchangesSection: React.FC<{ orders: CustomerAccountOrder[];
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to submit your request."); }
     finally { setSaving(false); }
   };
-  const activeStatuses = ["pending", "under_review", "approved", "item_received", "inspection_passed"];
-  const eligible = orders.filter(order => order.orderStatus === "delivered" && withinWindow(order.deliveredAt) && !activeStatuses.includes(order.returnStatus));
+  const eligible = orders.filter(order => order.orderStatus === "delivered" && withinWindow(order.deliveredAt) && ["rejected", "closed", "none", ""].includes(order.returnStatus));
   return (
     <section className="min-w-0 space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[0.2em] text-[#8A7593]">After-sales care</p><h2 className="mt-1 font-serif text-2xl text-[#563568]">Returns & Exchanges</h2><p className="mt-1 text-sm text-[#6F6475]">Review your requests and manage eligible returns or exchanges.</p></div><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex min-h-10 items-center gap-2 px-3 text-xs text-[#563568]"><RefreshCw size={13} className={loading ? "animate-spin" : ""}/>Refresh</button></header>
