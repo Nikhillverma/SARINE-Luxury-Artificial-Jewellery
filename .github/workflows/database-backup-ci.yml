@@ -1,0 +1,33 @@
+name: SARINE automated database backup CI
+
+on:
+  pull_request:
+    branches:
+      - feature/customer-account-centre
+    paths:
+      - "hostinger-api/**"
+      - ".github/workflows/database-backup-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hostinger-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: hostinger-api/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
+      - name: Check backup service syntax
+        run: node --check databaseBackups.js && node --check databaseBackupRoutes.js && node --check scripts/run-database-backup.js && node --check server.js
+      - name: Run backend test suite
+        run: npm test
