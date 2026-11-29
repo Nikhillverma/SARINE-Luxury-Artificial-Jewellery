@@ -165,7 +165,6 @@ adminRouter.use(requireAdminAuth);
 adminRouter.get("/", async (req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
-    await ensureSupportSchema();
     const status = typeof req.query.status === "string" ? req.query.status : "all";
     const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 100) : "";
     const conditions = [];
@@ -195,7 +194,6 @@ adminRouter.get("/", async (req, res, next) => {
 
 adminRouter.put("/:id", async (req, res, next) => {
   try {
-    await ensureSupportSchema();
     const id = Number.parseInt(String(req.params.id), 10);
     const status = String(req.body?.status || "").trim();
     if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: "Invalid support ticket." });
@@ -212,7 +210,6 @@ adminRouter.put("/:id", async (req, res, next) => {
 adminRouter.post("/:id/messages", async (req, res, next) => {
   let connection;
   try {
-    await ensureSupportSchema();
     const id = Number.parseInt(String(req.params.id), 10);
     const message = String(req.body?.message || "").trim();
     if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: "Invalid support ticket." });
