@@ -34,7 +34,7 @@ export const VoucherWalletSection: React.FC = () => {
     setError(null);
     try {
       const result = await customerAccountService.getVouchers();
-      setVouchers(result.vouchers as CustomerVoucher[]);
+      setVouchers(result.vouchers);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load your vouchers.");
     } finally {
