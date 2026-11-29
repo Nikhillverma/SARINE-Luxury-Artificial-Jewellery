@@ -270,7 +270,8 @@ export const AccountPage: React.FC = () => {
             {activeSection === "returns" && <ReturnsExchangesSection orders={orders} onRefreshOrders={loadOrders} />}
             {activeSection === "support" && <MySupportSection orders={orders} />}
             {activeSection === "security" && <div className="min-w-0 space-y-5"><CustomerIdentityLink customer={customer} onUpdated={setCustomer} /><CustomerSecuritySection /></div>}
-            {activeSection === "preferences" && <CommunicationPreferencesSection />}\n            {activeSection === "product-tools" && <CustomerProductFeaturesSection />}
+            {activeSection === "preferences" && <CommunicationPreferencesSection />}
+            {activeSection === "product-tools" && <CustomerProductFeaturesSection />}
             {["wishlist", "tracking", "reviews", "rewards", "vouchers", "notifications"].includes(activeSection) && <CustomerAccountCentrePanel customer={customer} orders={orders} activeTab={activeSection as "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications"} standalone /> }
           </div>
         ) : (
