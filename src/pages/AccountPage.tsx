@@ -146,16 +146,17 @@ export const AccountPage: React.FC = () => {
 
   // Keep the signed-in customer's wishlist in MariaDB and restore the
   // separate guest list after sign-out. Guest browsing remains local-only.
+  const authenticatedCustomerId = currentUser?.id || null;
   useEffect(() => {
     if (loadingAuth) return;
-    if (currentUser) {
+    if (authenticatedCustomerId) {
       syncWithAccount().catch((error) => {
         console.error("[AccountPage] Failed to synchronize customer wishlist:", error);
       });
     } else {
       disconnectAccount();
     }
-  }, [loadingAuth, currentUser, syncWithAccount, disconnectAccount]);
+  }, [loadingAuth, authenticatedCustomerId, syncWithAccount, disconnectAccount]);
 
   // 2. Fetch Customer Orders when signed in
   const loadOrders = useCallback(async () => {
