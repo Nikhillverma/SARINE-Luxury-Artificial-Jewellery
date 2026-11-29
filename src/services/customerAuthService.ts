@@ -30,6 +30,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 
+export interface CustomerSecuritySession { id: string; isCurrent: boolean; lastUsedAt: string | null; expiresAt: string | null; }
+
 export interface CustomerAccountOrderLine {
   productId: string;
   name: string;
@@ -117,6 +119,20 @@ export const customerAuthService = {
     } catch {
       return null;
     }
+  },
+  async getSecuritySessions(): Promise<CustomerSecuritySession[]> {
+    const result = await request<{ sessions: CustomerSecuritySession[] }>("security/sessions");
+    return result.sessions || [];
+  },
+  async revokeSecuritySession(id: string): Promise<void> {
+    await request(`security/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  async revokeOtherSecuritySessions(): Promise<number> {
+    const result = await request<{ revokedCount: number }>("security/sessions/revoke-others", { method: "POST" });
+    return Number(result.revokedCount) || 0;
+  },
+  async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+    return request("security/password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) });
   },
   async login(email: string, password: string): Promise<CustomerIdentity> {
     const result = await request<AuthResult>("login", { method: "POST", body: JSON.stringify({ email, password }) });

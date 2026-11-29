@@ -3,6 +3,10 @@ const API_BASE = (
   (import.meta.env.DEV ? "/api" : "https://lavender-goldfish-844589.hostingersite.com/api")
 ).replace(/\/+$/, "");
 
+export interface CustomerCommunicationPreferences {
+  marketingEmail: boolean; marketingSms: boolean; productAlertsEmail: boolean; productAlertsSms: boolean; updatedAt: string | null;
+}
+
 export interface CustomerReviewRecord {
   id: string; productId: string; orderId: string; rating: number; title: string;
   comment: string; status: string; adminReply: string | null; imageUrls: string | null;
@@ -30,6 +34,22 @@ async function accountRequest<T>(path: string, options: RequestInit = {}): Promi
 }
 
 export const customerAccountService = {
+  async getCommunicationPreferences(): Promise<CustomerCommunicationPreferences> {
+    const result = await accountRequest<{ preferences: CustomerCommunicationPreferences }>("preferences");
+    return result.preferences;
+  },
+  async saveCommunicationPreferences(preferences: CustomerCommunicationPreferences): Promise<CustomerCommunicationPreferences> {
+    const result = await accountRequest<{ preferences: CustomerCommunicationPreferences }>("preferences", {
+      method: "PATCH",
+      body: JSON.stringify({ preferences: {
+        marketingEmail: preferences.marketingEmail,
+        marketingSms: preferences.marketingSms,
+        productAlertsEmail: preferences.productAlertsEmail,
+        productAlertsSms: preferences.productAlertsSms
+      } })
+    });
+    return result.preferences;
+  },
   async getWishlist(): Promise<string[]> {
     const result = await accountRequest<{ productIds: string[] }>("wishlist");
     return Array.isArray(result.productIds) ? result.productIds : [];

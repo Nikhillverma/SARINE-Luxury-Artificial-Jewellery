@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShoppingBag, Star, Ticket, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShieldCheck, SlidersHorizontal, ShoppingBag, Star, Ticket, X } from "lucide-react";
 import type { CustomerIdentity } from "../../types/customer";
 
 type Props = {
@@ -21,6 +21,10 @@ const primaryLinks = [
 const benefitLinks = [
   { label: "Rewards & Referrals", href: "#account-page-rewards", icon: Gift },
   { label: "My Vouchers", href: "#account-page-vouchers", icon: Ticket },
+];
+const settingsLinks = [
+  { label: "Login & Security", href: "#account-page-security", icon: ShieldCheck },
+  { label: "Communication Preferences", href: "#account-page-preferences", icon: SlidersHorizontal },
 ];
 const assistanceLinks = [
   { label: "Notifications", href: "#account-page-notifications", icon: Bell },
@@ -65,6 +69,12 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Benefits</p>
         <nav aria-label="Rewards and support navigation" className="space-y-1">
           {benefitLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+        </nav>
+      </div>
+      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Account Settings</p>
+        <nav aria-label="Account security and preferences" className="space-y-1">
+          {settingsLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
         </nav>
       </div>
       <div className="mt-5 border-t border-[#E5D9EA] pt-4">
