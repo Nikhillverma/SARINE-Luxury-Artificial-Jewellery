@@ -486,6 +486,41 @@ router.post("/cancel", async (req, res, next) => {
   }
 });
 
+// GET /api/customer/auth/returns — return/exchange history for this account.
+router.get("/returns", async (req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    const customer = await getAuthenticatedCustomer(req);
+    if (!customer) return res.status(401).json({ error: "Please sign in to view your return requests." });
+    const [rows] = await pool.execute(
+      `SELECT r.id, r.request_type, r.reason, r.notes, r.status, r.resolution_notes,
+              r.created_at, r.updated_at, o.order_number, o.order_status, o.delivered_at
+       FROM returns r
+       INNER JOIN orders o ON o.id = r.order_id
+       WHERE o.customer_id = ?
+       ORDER BY r.created_at DESC, r.id DESC
+       LIMIT 100`,
+      [customer.id]
+    );
+    const iso = value => value ? new Date(value).toISOString() : null;
+    return res.json({
+      returns: rows.map(row => ({
+        id: Number(row.id),
+        orderNumber: row.order_number,
+        requestType: row.request_type,
+        reason: row.reason,
+        notes: row.notes || "",
+        status: row.status,
+        resolutionNotes: row.resolution_notes || "",
+        orderStatus: row.order_status,
+        deliveredAt: iso(row.delivered_at),
+        createdAt: iso(row.created_at),
+        updatedAt: iso(row.updated_at)
+      }))
+    });
+  } catch (error) { return next(error); }
+});
+
 // POST /api/customer/auth/returns — return/exchange requests for orders owned by this account.
 router.post("/returns", async (req, res, next) => {
   let connection;
