@@ -53,7 +53,7 @@ export const CustomerAuthPanel: React.FC<Props> = ({ onAuthenticated, onSkip, co
   }, []);
 
   useEffect(() => {
-    if (!googleClientId || !googleButtonRef.current) return;
+    if (!googleEnabled || mode === "forgot" || !googleClientId || !googleButtonRef.current) return;
     let cancelled = false;
     const scriptId = "sarine-google-identity";
     const initialize = () => {
@@ -84,7 +84,7 @@ export const CustomerAuthPanel: React.FC<Props> = ({ onAuthenticated, onSkip, co
       document.head.appendChild(script);
     }
     return () => { cancelled = true; };
-  }, [onAuthenticated]);
+  }, [googleEnabled, mode, onAuthenticated]);
 
   const clearFeedback = () => { setError(""); setMessage(""); };
   const sendOtp = async () => {
