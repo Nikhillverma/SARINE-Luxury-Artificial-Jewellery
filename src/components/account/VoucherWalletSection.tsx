@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { TicketPercent, Clock3, CheckCircle2, Info, RefreshCw } from "lucide-react";
+import { TicketPercent, Info, RefreshCw } from "lucide-react";
 import { customerAccountService } from "../../services/customerAccountService";
 
 interface CustomerVoucher {
