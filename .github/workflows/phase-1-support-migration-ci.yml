@@ -1,0 +1,63 @@
+name: SARINE Phase 1 support migration compatibility
+
+on:
+  pull_request:
+    branches:
+      - feature/customer-account-centre
+    paths:
+      - "hostinger-api/sql/phase-1-customer-support-migration.sql"
+      - ".github/workflows/phase-1-support-migration-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: sarine-ci-root
+          MARIADB_DATABASE: sarine_support_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MariaDB client
+        run: sudo apt-get update && sudo apt-get install -y mariadb-client
+      - name: Apply Phase 1 migration
+        env:
+          MYSQL_PWD: sarine-ci-root
+        run: mariadb --host 127.0.0.1 --port 3306 --user root sarine_support_test < hostinger-api/sql/phase-1-customer-support-migration.sql
+      - name: Verify tables, indexes and relationship
+        env:
+          MYSQL_PWD: sarine-ci-root
+        run: |
+          mariadb --host 127.0.0.1 --port 3306 --user root --batch --skip-column-names sarine_support_test <<'SQL' > support-migration-check.txt
+          SELECT COUNT(*) FROM information_schema.tables
+            WHERE table_schema = DATABASE()
+              AND table_name IN ('customer_support_tickets', 'customer_support_messages');
+          SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics
+            WHERE table_schema = DATABASE()
+              AND table_name = 'customer_support_tickets'
+              AND index_name IN ('PRIMARY', 'ticket_number', 'idx_customer_support_customer', 'idx_customer_support_status', 'idx_customer_support_order');
+          SELECT COUNT(*) FROM information_schema.key_column_usage
+            WHERE table_schema = DATABASE()
+              AND table_name = 'customer_support_messages'
+              AND constraint_name = 'fk_support_messages_ticket';
+          SQL
+          test "$(sed -n '1p' support-migration-check.txt)" = "2"
+          test "$(sed -n '2p' support-migration-check.txt)" = "5"
+          test "$(sed -n '3p' support-migration-check.txt)" = "1"
+          cat support-migration-check.txt
+      - name: Verify migration is idempotent
+        env:
+          MYSQL_PWD: sarine-ci-root
+        run: mariadb --host 127.0.0.1 --port 3306 --user root sarine_support_test < hostinger-api/sql/phase-1-customer-support-migration.sql
