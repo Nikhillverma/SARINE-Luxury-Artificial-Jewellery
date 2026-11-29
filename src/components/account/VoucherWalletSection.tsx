@@ -88,7 +88,7 @@ export const VoucherWalletSection: React.FC = () => {
           ))}
         </div>
       )}
-      <p className="text-[11px] text-[#6F6475] flex items-start gap-2"><Info size={13} className="shrink-0 mt-0.5" /> Voucher eligibility and redemption are validated by SARINE's server at checkout.</p>
+      <p className="text-[11px] text-[#6F6475] flex items-start gap-2"><Info size={13} className="shrink-0 mt-0.5" /> Personal voucher redemption is not active yet. Existing public promotional coupon codes remain separate until checkout integration is completed.</p>
     </section>
   );
 };
