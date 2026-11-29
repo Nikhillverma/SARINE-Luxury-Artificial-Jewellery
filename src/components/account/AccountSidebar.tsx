@@ -97,7 +97,7 @@ export const AccountSidebar: React.FC<AccountSidebarProps> = ({
     {
       id: 'wallet' as AccountSection,
       label: 'SARINE Wallet',
-      description: 'Wallet balance, cashback and transactions',
+      description: 'Wallet feature not active yet',
       icon: Wallet,
       badge: 'Coming Soon',
       badgeType: 'status' as const
