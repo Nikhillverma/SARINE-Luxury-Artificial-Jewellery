@@ -14,6 +14,9 @@ import { ReturnsExchangesSection } from "../components/account/ReturnsExchangesS
 import { CustomerSecuritySection } from "../components/account/CustomerSecuritySection";
 import { CommunicationPreferencesSection } from "../components/account/CommunicationPreferencesSection";
 import { CustomerProfileSection } from "../components/account/CustomerProfileSection";
+import { CustomerProductFeaturesSection } from "../components/account/CustomerProductFeaturesSection";
+import { productService } from "../services";
+import { useCart } from "../context/CartContext";
 
 type ReturnType = "return" | "exchange";
 
@@ -26,6 +29,7 @@ const formatDate = (value?: string) => {
 
 export const AccountPage: React.FC = () => {
   const [customer, setCustomer] = useState<CustomerIdentity | null>(null);
+  const { addItem, openDrawer } = useCart();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [orders, setOrders] = useState<CustomerAccountOrder[]>([]);
@@ -37,12 +41,12 @@ export const AccountPage: React.FC = () => {
   const [returnReason, setReturnReason] = useState("Item arrived damaged or scratched");
   const [returnNotes, setReturnNotes] = useState("");
   const [actionMessage, setActionMessage] = useState("");
-  type AccountSection = "overview" | "profile" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications" | "returns" | "support" | "security" | "preferences";
+  type AccountSection = "overview" | "profile" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications" | "returns" | "support" | "security" | "preferences" | "product-tools";
   const [activeSection, setActiveSection] = useState<AccountSection>("overview");
 
   useEffect(() => {
     const syncSection = () => {
-      const match = window.location.hash.match(/^#account-page-(overview|profile|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications|returns|support|security|preferences)$/);
+      const match = window.location.hash.match(/^#account-page-(overview|profile|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications|returns|support|security|preferences|product-tools)$/);
       setActiveSection((match?.[1] as AccountSection) || "overview");
     };
     syncSection();
@@ -90,6 +94,47 @@ export const AccountPage: React.FC = () => {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign out. Please try again.");
     }
+  };
+
+  const handleReorder = async (order: CustomerAccountOrder) => {
+    setBusyOrder(`reorder-${order.orderNumber}`);
+    setActionMessage("");
+    setOrdersError("");
+    try {
+      const products = await productService.getProductsByIds([...new Set(order.lines.map(line => line.productId).filter(Boolean))], { includeAll: true });
+      const byId = new Map(products.map(product => [product.id, product]));
+      let added = 0;
+      let skipped = 0;
+      for (const line of order.lines) {
+        const product = byId.get(line.productId);
+        if (!product || product.status !== "active") { skipped += 1; continue; }
+        if (product.variants?.length) {
+          const variant = product.variants.find(item => item.id === line.variantId && item.status === "active");
+          if (!variant || variant.stock <= 0) { skipped += 1; continue; }
+          addItem(product, Math.min(line.quantity, variant.stock), variant);
+          added += 1;
+        } else if (!line.variantId && product.stock > 0) {
+          addItem(product, Math.min(line.quantity, product.stock));
+          added += 1;
+        } else { skipped += 1; }
+      }
+      if (added > 0) { openDrawer(); setActionMessage(`${added} item line(s) added to your bag${skipped ? `; ${skipped} unavailable or changed item line(s) were skipped` : ""}.`); }
+      else setActionMessage("None of the items in this order are currently available to reorder.");
+    } catch (err) {
+      setOrdersError(err instanceof Error ? err.message : "Unable to reorder this purchase.");
+    } finally { setBusyOrder(""); }
+  };
+
+  const handleDownloadInvoice = (order: CustomerAccountOrder) => {
+    const popup = window.open("", "_blank");
+    if (!popup) { setOrdersError("Your browser blocked the invoice window. Allow pop-ups for SARINE and try again."); return; }
+    const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>\\"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", \\\"\\\": "&quot;", "'": "&#39;" }[character] || character));
+    const money = (value: number) => escapeHtml(formatInr(Number(value) || 0));
+    const placed = order.createdAt && Number.isFinite(new Date(order.createdAt).getTime()) ? new Date(order.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Date unavailable";
+    const address = [order.shippingAddress.line1, order.shippingAddress.line2, order.shippingAddress.city, order.shippingAddress.state, order.shippingAddress.pincode].filter(Boolean).join(", ");
+    const rows = order.lines.map(line => `<tr><td><strong>${escapeHtml(line.name)}</strong>${line.variantLabel ? `<small>${escapeHtml(line.variantLabel)}</small>` : ""}</td><td>${escapeHtml(line.quantity)}</td><td>${money(line.unitPrice)}</td><td>${money(line.unitPrice * line.quantity)}</td></tr>`).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>SARINE Order ${escapeHtml(order.orderNumber)}</title><style>body{font-family:Arial,sans-serif;color:#302438;margin:40px;line-height:1.45}header{border-bottom:2px solid #563568;padding-bottom:18px;display:flex;justify-content:space-between}h1{font-family:Georgia,serif;color:#563568;font-size:28px;margin:0}small{display:block;color:#786d7d;margin-top:4px}section{margin:24px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{padding:12px 8px;border-bottom:1px solid #e8e0eb;text-align:left;font-size:13px}th{background:#f7f0fa;color:#563568}.totals{margin-left:auto;width:min(320px,100%)}.totals div{display:flex;justify-content:space-between;padding:6px 0}.grand{font-size:18px;font-weight:bold;border-top:1px solid #563568;margin-top:8px;padding-top:12px}.note{margin-top:30px;padding:12px;background:#fbf8fc;color:#6f6475;font-size:11px}.actions{margin:24px 0;display:flex;gap:10px}.actions button{padding:10px 18px;border:0;background:#563568;color:white;cursor:pointer}@media print{body{margin:16mm}.actions{display:none}}</style></head><body><header><div><h1>SARINE</h1><small>LUXURY ARTIFICIAL JEWELLERY</small></div><div style="text-align:right"><strong>ORDER INVOICE / RECEIPT</strong><small>${escapeHtml(order.orderNumber)}</small><small>${escapeHtml(placed)}</small></div></header><section class="grid"><div><strong>Customer</strong><p>${escapeHtml(order.customer.name)}<br>${escapeHtml(order.customer.email)}<br>${escapeHtml(order.customer.phone)}</p></div><div><strong>Delivery address</strong><p>${escapeHtml(order.shippingAddress.fullName)}<br>${escapeHtml(address)}<br>Phone: ${escapeHtml(order.shippingAddress.phone)}</p></div></section><section><table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table></section><section class="totals"><div><span>Subtotal</span><strong>${money(order.subtotal)}</strong></div><div><span>Shipping</span><strong>${money(order.shippingFee)}</strong></div><div class="grand"><span>Total</span><strong>${money(order.total)}</strong></div><div><span>Payment</span><strong>${escapeHtml(order.paymentMethod.toUpperCase())} · ${escapeHtml(order.paymentStatus)}</strong></div></section><div class="note">This is an order receipt generated from SARINE’s saved order record. It is not a GST tax invoice. GSTIN, HSN and item-wise tax details are not available in the current order record.</div><div class="actions"><button onclick="window.print()">Print / Save as PDF</button><button onclick="window.close()">Close</button></div></body></html>`;
+    popup.document.open(); popup.document.write(html); popup.document.close(); popup.focus();
   };
 
   const handleCancel = async (order: CustomerAccountOrder) => {
@@ -200,6 +245,8 @@ export const AccountPage: React.FC = () => {
                             {order.trackingNumber ? <span>Tracking: {order.trackingNumber}</span> : order.refundNeeded ? <span>Refund review pending: {formatInr(order.refundAmount)}</span> : <span>{order.lines.length} item line(s)</span>}
                           </div>
                           <div className="flex flex-wrap gap-2">
+                            <button type="button" onClick={() => handleDownloadInvoice(order)} className="min-h-9 px-3 border border-[#DCCCE5] text-xs text-[#563568] hover:bg-[#F7F0FA]">Download Invoice</button>
+                            <button type="button" disabled={busyOrder === `reorder-${order.orderNumber}`} onClick={() => void handleReorder(order)} className="min-h-9 px-3 border border-[#DCCCE5] text-xs text-[#563568] hover:bg-[#F7F0FA] disabled:opacity-50">{busyOrder === `reorder-${order.orderNumber}` ? "Adding…" : "Reorder"}</button>
                             {order.trackingUrl && <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="min-h-9 px-3 border border-[var(--gold)] inline-flex items-center text-xs text-[var(--plum)]">Courier tracking</a>}
                             {canCancel && <button type="button" disabled={busyOrder === order.orderNumber} onClick={() => void handleCancel(order)} className="min-h-9 px-3 border border-[var(--border)] text-xs text-[color:var(--body)] disabled:opacity-50">{busyOrder === order.orderNumber ? "Please wait…" : "Cancel order"}</button>}
                             {canRequestReturn && <button type="button" onClick={() => { setReturnOrder(order.orderNumber); setReturnType("return"); setReturnReason("Item arrived damaged or scratched"); setReturnNotes(""); }} className="min-h-9 px-3 bg-[var(--plum)] text-white text-xs inline-flex items-center gap-1"><RefreshCw size={12}/> Return / Exchange</button>}
@@ -218,7 +265,7 @@ export const AccountPage: React.FC = () => {
             {activeSection === "returns" && <ReturnsExchangesSection orders={orders} onRefreshOrders={loadOrders} />}
             {activeSection === "support" && <MySupportSection orders={orders} />}
             {activeSection === "security" && <div className="min-w-0 space-y-5"><CustomerIdentityLink customer={customer} onUpdated={setCustomer} /><CustomerSecuritySection /></div>}
-            {activeSection === "preferences" && <CommunicationPreferencesSection />}
+            {activeSection === "preferences" && <CommunicationPreferencesSection />}\n            {activeSection === "product-tools" && <CustomerProductFeaturesSection />}
             {["wishlist", "tracking", "reviews", "rewards", "vouchers", "notifications"].includes(activeSection) && <CustomerAccountCentrePanel customer={customer} orders={orders} activeTab={activeSection as "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications"} standalone /> }
           </div>
         ) : (
