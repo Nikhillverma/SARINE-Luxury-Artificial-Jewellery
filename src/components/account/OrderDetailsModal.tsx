@@ -5,9 +5,9 @@
  * and context-aware action buttons (Invoice download, Track order, Cancel order, Return request, Buy again).
  */
 
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
 import { Order, OrderStatus } from '../../types/order';
+import { customerAccountService } from '../../services/customerAccountService';
 import { formatInr } from '../../utils/currency';
 import { useCart } from '../../context/CartContext';
 import { TaxInvoiceModal } from './TaxInvoiceModal';
@@ -54,6 +54,24 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [trackingTimeline, setTrackingTimeline] = useState<Awaited<ReturnType<typeof customerAccountService.getOrderTimeline>> | null>(null);
+  const [trackingTimelineLoading, setTrackingTimelineLoading] = useState(false);
+  const [trackingTimelineError, setTrackingTimelineError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !order) return;
+    let active = true;
+    setTrackingTimeline(null);
+    setTrackingTimelineError(null);
+    setTrackingTimelineLoading(true);
+    customerAccountService.getOrderTimeline(order.orderNumber)
+      .then(result => { if (active) setTrackingTimeline(result); })
+      .catch(error => {
+        if (active) setTrackingTimelineError(error instanceof Error ? error.message : "Unable to load tracking updates.");
+      })
+      .finally(() => { if (active) setTrackingTimelineLoading(false); });
+    return () => { active = false; };
+  }, [isOpen, order?.orderNumber]);
 
   if (!isOpen || !order) return null;
 
@@ -191,102 +209,54 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
 
           {/* Scrollable Body */}
           <div className="p-6 overflow-y-auto space-y-6 text-xs font-sans text-[#302438] divide-y divide-[#E7DCEB]">
-            {/* 1. Fulfillment Tracker / Progress Steps */}
-            {order.orderStatus !== 'cancelled' ? (
-              <div className="space-y-3 pb-6">
-                <span className="text-[10px] uppercase tracking-wider text-[#563568] font-semibold block">
-                  Delivery Timeline
-                </span>
-                <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
-                  {/* Step 1: Placed */}
+            {/* Authenticated, server-sourced order tracking history */}
+            <div className="space-y-3 pb-6">
+              <span className="text-[10px] uppercase tracking-wider text-[#563568] font-semibold block">Order Tracking Timeline</span>
+              {trackingTimelineLoading && <p className="text-xs text-[#6F6475]">Loading verified tracking updates…</p>}
+              {trackingTimelineError && <p role="alert" className="text-xs text-red-700">{trackingTimelineError}</p>}
+              {!trackingTimelineLoading && trackingTimeline && trackingTimeline.timeline.length === 0 && (
+                <p className="p-3 bg-[#FAF5FC] border border-[#E7DCEB] rounded-xs text-xs text-[#6F6475]">
+                  No additional status events have been recorded yet. Current order status: <strong>{trackingTimeline.currentStatus}</strong>.
+                </p>
+              )}
+              {trackingTimeline?.timeline.map((event, index) => (
+                <div key={`${event.createdAt || "event"}-${index}`} className="flex gap-3">
                   <div className="flex flex-col items-center">
-                    <div className="w-8 h-8 rounded-full bg-[#563568] text-white flex items-center justify-center shadow-xs">
-                      <CheckCircle2 size={16} />
-                    </div>
-                    <span className="mt-1.5 font-medium text-[#302438]">Confirmed</span>
-                    <span className="text-[10px] text-[#6F6475]">{orderDate}</span>
+                    <span className="w-2.5 h-2.5 mt-1 rounded-full bg-[#563568]" />
+                    {index < trackingTimeline.timeline.length - 1 && <span className="w-px flex-1 min-h-5 bg-[#D9C9E1]" />}
                   </div>
-
-                  {/* Step 2: Processing */}
-                  <div className="flex flex-col items-center">
-                    <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center shadow-xs ${
-                        ['processing', 'shipped', 'out_for_delivery', 'delivered'].includes(order.orderStatus)
-                          ? 'bg-[#563568] text-white'
-                          : 'bg-[#F7F0FA] text-[#6F6475] border border-[#E7DCEB]'
-                      }`}
-                    >
-                      <Package size={16} />
-                    </div>
-                    <span className="mt-1.5 font-medium text-[#302438]">Packed</span>
-                    <span className="text-[10px] text-[#6F6475]">Atelier Quality Check</span>
-                  </div>
-
-                  {/* Step 3: Shipped */}
-                  <div className="flex flex-col items-center">
-                    <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center shadow-xs ${
-                        ['shipped', 'out_for_delivery', 'delivered'].includes(order.orderStatus)
-                          ? 'bg-[#563568] text-white'
-                          : 'bg-[#F7F0FA] text-[#6F6475] border border-[#E7DCEB]'
-                      }`}
-                    >
-                      <Truck size={16} />
-                    </div>
-                    <span className="mt-1.5 font-medium text-[#302438]">Shipped</span>
-                    <span className="text-[10px] text-[#6F6475]">
-                      {order.courierName || 'Express Courier'}
-                    </span>
-                  </div>
-
-                  {/* Step 4: Delivered */}
-                  <div className="flex flex-col items-center">
-                    <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center shadow-xs ${
-                        order.orderStatus === 'delivered'
-                          ? 'bg-[#10B981] text-white'
-                          : 'bg-[#F7F0FA] text-[#6F6475] border border-[#E7DCEB]'
-                      }`}
-                    >
-                      <CheckCircle2 size={16} />
-                    </div>
-                    <span className="mt-1.5 font-medium text-[#302438]">Delivered</span>
-                    <span className="text-[10px] text-[#6F6475]">
-                      {order.deliveredAt ? new Date(order.deliveredAt).toLocaleDateString('en-IN') : 'Expected in 3-5 days'}
-                    </span>
+                  <div className="pb-3 min-w-0">
+                    <p className="text-xs font-semibold text-[#302438] capitalize">{event.status.replace(/_/g, " ")}</p>
+                    {event.note && <p className="text-xs text-[#6F6475] mt-0.5">{event.note}</p>}
+                    {event.createdAt && <p className="text-[10px] text-[#6F6475] mt-1">{new Date(event.createdAt).toLocaleString("en-IN")}</p>}
                   </div>
                 </div>
-
-                {/* Tracking metadata pill if available */}
-                {order.trackingNumber && (
-                  <div className="p-3 bg-[#FAF5FC] border border-[#E7DCEB] rounded-xs flex items-center justify-between mt-3 text-xs">
-                    <div>
-                      <span className="text-[10px] text-[#6F6475] uppercase block">Courier Tracking:</span>
-                      <span className="font-semibold text-[#563568]">{order.courierName} — {order.trackingNumber}</span>
-                    </div>
-                    <Link
-                      to={`/track-order?orderNumber=${order.orderNumber}`}
-                      className="px-3 py-1 bg-white border border-[#B69ACF] text-[#563568] hover:bg-[#F7F0FA] rounded-xs font-medium text-xs transition-colors flex items-center gap-1"
-                    >
-                      <span>Track Live</span>
-                      <ExternalLink size={11} />
-                    </Link>
+              ))}
+              {trackingTimeline?.estimatedDelivery && (
+                <p className="text-xs text-[#6F6475]">Estimated delivery: {new Date(trackingTimeline.estimatedDelivery).toLocaleDateString("en-IN")}</p>
+              )}
+              {trackingTimeline?.trackingNumber && (
+                <div className="p-3 bg-[#FAF5FC] border border-[#E7DCEB] rounded-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] text-[#6F6475] uppercase block">Courier Tracking</span>
+                    <span className="font-semibold text-[#563568]">{trackingTimeline.courier || "Courier"} — {trackingTimeline.trackingNumber}</span>
                   </div>
-                )}
-              </div>
-            ) : (
-              <div className="p-4 bg-[#DC2626]/5 border border-[#DC2626]/20 rounded-xs pb-6">
-                <span className="font-semibold text-[#DC2626] block mb-1">Order Cancelled</span>
-                <p className="text-xs text-[#6F6475]">
-                  Reason: {order.cancellationReason || 'Customer requested cancellation.'}
+                  {trackingTimeline.trackingUrl && /^https?:\/\//i.test(trackingTimeline.trackingUrl) && (
+                    <a href={trackingTimeline.trackingUrl} target="_blank" rel="noopener noreferrer" className="px-3 py-2 bg-white border border-[#B69ACF] text-[#563568] rounded-xs font-medium flex items-center gap-1">
+                      Track with courier <ExternalLink size={11} />
+                    </a>
+                  )}
+                </div>
+              )}
+              {!trackingTimeline && !trackingTimelineLoading && !trackingTimelineError && (
+                <p className="text-xs text-[#6F6475]">Tracking updates are not available right now.</p>
+              )}
+              {order.orderStatus === "cancelled" && (
+                <p className="p-3 bg-[#DC2626]/5 border border-[#DC2626]/20 rounded-xs text-xs text-[#DC2626]">
+                  Order cancelled{order.cancellationReason ? `: ${order.cancellationReason}` : "."}
                 </p>
-                {order.cancelledAt && (
-                  <p className="text-[11px] text-[#6F6475] mt-0.5">
-                    Cancelled on: {new Date(order.cancelledAt).toLocaleString('en-IN')}
-                  </p>
-                )}
-              </div>
-            )}
+              )}
+            </div>
 
             {/* 2. Purchased Items List */}
             <div className="pt-6 space-y-4">
@@ -435,13 +405,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 </button>
               )}
 
-              <Link
-                to={`/track-order?orderNumber=${order.orderNumber}`}
-                className="px-3.5 py-2 border border-[#E7DCEB] hover:border-[#563568] text-[#563568] rounded-xs text-xs font-medium transition-colors flex items-center gap-1.5 shadow-2xs"
-              >
-                <Truck size={13} />
-                <span>Track Order</span>
-              </Link>
+
             </div>
 
             {/* Right Contextual Actions */}

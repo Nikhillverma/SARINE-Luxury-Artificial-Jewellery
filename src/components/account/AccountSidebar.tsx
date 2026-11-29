@@ -16,6 +16,9 @@ import {
   Sparkles,
   Heart,
   Wallet,
+  TicketPercent,
+  MessageSquareText,
+  Bell,
   MapPin,
   HelpCircle,
   Gift,
@@ -33,6 +36,9 @@ export type AccountSection =
   | 'plan-of-purchase'
   | 'wishlist'
   | 'wallet'
+  | 'vouchers'
+  | 'reviews'
+  | 'notifications'
   | 'addresses'
   | 'support'
   | 'how-to-earn'
@@ -91,10 +97,28 @@ export const AccountSidebar: React.FC<AccountSidebarProps> = ({
     {
       id: 'wallet' as AccountSection,
       label: 'SARINE Wallet',
-      description: 'Wallet balance, cashback and transactions',
+      description: 'Wallet feature not active yet',
       icon: Wallet,
       badge: 'Coming Soon',
       badgeType: 'status' as const
+    },
+    {
+      id: 'vouchers' as AccountSection,
+      label: 'My Vouchers',
+      description: 'Personal discounts and voucher history',
+      icon: TicketPercent
+    },
+    {
+      id: 'reviews' as AccountSection,
+      label: 'My Reviews',
+      description: 'Review delivered purchases',
+      icon: MessageSquareText
+    },
+    {
+      id: 'notifications' as AccountSection,
+      label: 'Notifications',
+      description: 'Order and account updates',
+      icon: Bell
     },
     {
       id: 'addresses' as AccountSection,

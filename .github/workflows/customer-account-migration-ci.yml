@@ -1,0 +1,93 @@
+name: SARINE customer account migration compatibility
+
+on:
+  pull_request:
+    branches:
+      - fix/order-timestamps
+    paths:
+      - "hostinger-api/sql/customer-account-centre-migration.sql"
+      - ".github/workflows/customer-account-migration-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: sarine-ci-root
+          MARIADB_DATABASE: sarine_migration_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MariaDB client
+        run: sudo apt-get update && sudo apt-get install -y mariadb-client
+      - name: Create minimal existing review table
+        env:
+          MYSQL_PWD: sarine-ci-root
+        run: |
+          mariadb --host 127.0.0.1 --port 3306 --user root sarine_migration_test <<'SQL'
+          CREATE TABLE product_reviews (
+            id VARCHAR(191) NOT NULL PRIMARY KEY,
+            product_id VARCHAR(191) NOT NULL,
+            order_id VARCHAR(191) NULL,
+            customer_name VARCHAR(191) NULL,
+            customer_email VARCHAR(191) NULL,
+            rating TINYINT UNSIGNED NOT NULL,
+            title VARCHAR(160) NULL,
+            comment TEXT NULL,
+            status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+            admin_reply TEXT NULL,
+            image_urls TEXT NULL,
+            created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+          SQL
+      - name: Apply account-centre migration
+        env:
+          MYSQL_PWD: sarine-ci-root
+        run: |
+          mariadb --host 127.0.0.1 --port 3306 --user root sarine_migration_test < hostinger-api/sql/customer-account-centre-migration.sql
+      - name: Verify tables, review ownership column and indexes
+        env:
+          MYSQL_PWD: sarine-ci-root
+        run: |
+          mariadb --host 127.0.0.1 --port 3306 --user root --batch --skip-column-names sarine_migration_test <<'SQL' > migration-check.txt
+          SELECT COUNT(*) FROM information_schema.tables
+            WHERE table_schema = DATABASE()
+              AND table_name IN (
+                'customer_wishlist_items','customer_reward_accounts',
+                'customer_reward_transactions','customer_referral_codes',
+                'customer_referrals','customer_referral_rewards',
+                'customer_vouchers','customer_notifications'
+              );
+          SELECT COUNT(*) FROM information_schema.columns
+            WHERE table_schema = DATABASE()
+              AND table_name = 'product_reviews'
+              AND column_name = 'customer_id';
+          SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics
+            WHERE table_schema = DATABASE()
+              AND table_name = 'product_reviews'
+              AND index_name IN (
+                'idx_product_reviews_customer',
+                'uq_product_review_customer_order_product'
+              );
+          SQL
+          test "$(sed -n '1p' migration-check.txt)" = "8"
+          test "$(sed -n '2p' migration-check.txt)" = "1"
+          cat migration-check.txt
+          test "$(sed -n '3p' migration-check.txt)" = "2"
+      - name: Verify migration can be safely re-run
+        env:
+          MYSQL_PWD: sarine-ci-root
+        run: |
+          mariadb --host 127.0.0.1 --port 3306 --user root sarine_migration_test < hostinger-api/sql/customer-account-centre-migration.sql

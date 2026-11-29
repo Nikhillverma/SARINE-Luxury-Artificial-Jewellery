@@ -1,0 +1,430 @@
+import { Router } from "express";
+import crypto from "node:crypto";
+import { pool } from "./db.js";
+import { getAuthenticatedCustomer } from "./customerAuth.js";
+
+const router = Router();
+
+async function requireCustomer(req, res) {
+  res.set("Cache-Control", "no-store");
+  const customer = await getAuthenticatedCustomer(req);
+  if (!customer) {
+    res.status(401).json({ error: "Please sign in again." });
+    return null;
+  }
+  return customer;
+}
+
+function parseDate(value) {
+  return value ? new Date(value).toISOString() : null;
+}
+
+// Customer-owned wishlist. Product IDs are always scoped to the signed-in customer.
+router.get("/wishlist", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const [rows] = await pool.execute(
+      `SELECT w.product_id, w.created_at
+       FROM customer_wishlist_items w
+       INNER JOIN products p ON p.id = w.product_id AND p.status = 'active'
+       WHERE w.customer_id = ?
+       ORDER BY w.created_at DESC
+       LIMIT 500`,
+      [customer.id]
+    );
+    return res.json({ productIds: rows.map(row => row.product_id) });
+  } catch (error) { return next(error); }
+});
+
+router.post("/wishlist/:productId", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const productId = String(req.params.productId || "").trim();
+    if (!productId || productId.length > 191) {
+      return res.status(400).json({ error: "Invalid product." });
+    }
+    const [products] = await pool.execute(
+      "SELECT id FROM products WHERE id = ? AND status = 'active' LIMIT 1",
+      [productId]
+    );
+    if (!products.length) return res.status(404).json({ error: "Product is unavailable." });
+    await pool.execute(
+      "INSERT IGNORE INTO customer_wishlist_items (customer_id, product_id) VALUES (?, ?)",
+      [customer.id, productId]
+    );
+    return res.status(200).json({ success: true, productId });
+  } catch (error) { return next(error); }
+});
+
+router.delete("/wishlist/:productId", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const productId = String(req.params.productId || "").trim();
+    if (!productId || productId.length > 191) {
+      return res.status(400).json({ error: "Invalid product." });
+    }
+    await pool.execute(
+      "DELETE FROM customer_wishlist_items WHERE customer_id = ? AND product_id = ?",
+      [customer.id, productId]
+    );
+    return res.json({ success: true, productId });
+  } catch (error) { return next(error); }
+});
+
+// A review can only be created against an order and product owned by this
+// authenticated customer after the order has reached confirmed delivery.
+router.get("/reviews", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const [rows] = await pool.execute(
+      `SELECT id, product_id, order_id, rating, title, comment, status,
+              admin_reply, image_urls, created_at
+       FROM product_reviews
+       WHERE customer_id = ?
+       ORDER BY created_at DESC
+       LIMIT 100`,
+      [customer.id]
+    );
+    return res.json({ reviews: rows.map(row => ({
+      id: row.id,
+      productId: row.product_id,
+      orderId: row.order_id,
+      rating: Number(row.rating),
+      title: row.title,
+      comment: row.comment,
+      status: row.status,
+      adminReply: row.admin_reply || null,
+      imageUrls: row.image_urls || null,
+      createdAt: parseDate(row.created_at),
+      verifiedPurchase: true
+    })) });
+  } catch (error) { return next(error); }
+});
+
+router.post("/reviews", async (req, res, next) => {
+  let connection;
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const orderNumber = String(req.body?.orderNumber || "").trim().toUpperCase();
+    const productId = String(req.body?.productId || "").trim();
+    const rating = Number(req.body?.rating);
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const comment = typeof req.body?.comment === "string" ? req.body.comment.trim() : "";
+
+    if (!/^SAR-\d{6}$/.test(orderNumber) || !productId || productId.length > 191) {
+      return res.status(400).json({ error: "Choose a valid delivered order and product." });
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ error: "Rating must be between 1 and 5." });
+    }
+    if (title.length < 3 || title.length > 160 || comment.length < 10 || comment.length > 4000) {
+      return res.status(400).json({ error: "Enter a review title (3–160 characters) and review (10–4,000 characters)." });
+    }
+
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    const [orders] = await connection.execute(
+      `SELECT id, order_status, delivered_at
+       FROM orders
+       WHERE order_number = ? AND customer_id = ?
+       LIMIT 1 FOR UPDATE`,
+      [orderNumber, customer.id]
+    );
+    if (!orders.length || orders[0].order_status !== "delivered" || !orders[0].delivered_at) {
+      await connection.rollback();
+      return res.status(403).json({ error: "Reviews are available only after an order in your account is confirmed delivered." });
+    }
+    const orderId = orders[0].id;
+    const [items] = await connection.execute(
+      "SELECT product_name FROM order_items WHERE order_id = ? AND product_id = ? LIMIT 1",
+      [orderId, productId]
+    );
+    if (!items.length) {
+      await connection.rollback();
+      return res.status(403).json({ error: "This product is not part of the selected order." });
+    }
+    const [existing] = await connection.execute(
+      "SELECT id FROM product_reviews WHERE customer_id = ? AND order_id = ? AND product_id = ? LIMIT 1",
+      [customer.id, orderId, productId]
+    );
+    if (existing.length) {
+      await connection.rollback();
+      return res.status(409).json({ error: "You have already reviewed this product for this order." });
+    }
+
+    const id = crypto.randomUUID();
+    await connection.execute(
+      `INSERT INTO product_reviews
+       (id, product_id, order_id, customer_id, customer_name, customer_email, rating, title, comment, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+      [id, productId, orderId, customer.id, customer.name, customer.email || "", rating, title, comment]
+    );
+    await connection.commit();
+    return res.status(201).json({
+      success: true,
+      review: { id, productId, orderId, rating, title, comment, status: "pending", verifiedPurchase: true }
+    });
+  } catch (error) {
+    if (connection) await connection.rollback().catch(() => {});
+    if (error.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "You have already reviewed this product for this order." });
+    return next(error);
+  } finally { connection?.release(); }
+});
+
+// Full tracking history is available only for orders owned by this account.
+router.get("/orders/:orderNumber/timeline", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const orderNumber = String(req.params.orderNumber || "").trim().toUpperCase();
+    if (!/^SAR-\d{6}$/.test(orderNumber)) return res.status(400).json({ error: "Invalid order number." });
+    const [orders] = await pool.execute(
+      "SELECT id, order_status, shipped_at, delivered_at, estimated_delivery, courier_name, tracking_number, tracking_url FROM orders WHERE order_number = ? AND customer_id = ? LIMIT 1",
+      [orderNumber, customer.id]
+    );
+    if (!orders.length) return res.status(404).json({ error: "Order not found in your account." });
+    const order = orders[0];
+    const [history] = await pool.execute(
+      "SELECT old_status, new_status, note, created_at FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC, id ASC",
+      [order.id]
+    );
+    return res.json({
+      orderNumber,
+      currentStatus: order.order_status,
+      courier: order.courier_name || null,
+      trackingNumber: order.tracking_number || null,
+      trackingUrl: order.tracking_url || null,
+      shippedAt: parseDate(order.shipped_at),
+      deliveredAt: parseDate(order.delivered_at),
+      estimatedDelivery: parseDate(order.estimated_delivery),
+      timeline: history.map(row => ({
+        previousStatus: row.old_status || null,
+        status: row.new_status,
+        note: row.note || null,
+        createdAt: parseDate(row.created_at)
+      }))
+    });
+  } catch (error) { return next(error); }
+});
+
+// Read-only wallet endpoints until SARINE's earning/redemption policy is approved.
+router.get("/rewards", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const [accounts] = await pool.execute(
+      "SELECT balance_points, lifetime_earned, lifetime_redeemed FROM customer_reward_accounts WHERE customer_id = ? LIMIT 1",
+      [customer.id]
+    );
+    const [transactions] = await pool.execute(
+      `SELECT transaction_type, points_delta, balance_after, description, created_at
+       FROM customer_reward_transactions
+       WHERE customer_id = ? ORDER BY created_at DESC LIMIT 50`,
+      [customer.id]
+    );
+    const account = accounts[0] || {};
+    return res.json({
+      balancePoints: Number(account.balance_points || 0),
+      lifetimeEarned: Number(account.lifetime_earned || 0),
+      lifetimeRedeemed: Number(account.lifetime_redeemed || 0),
+      transactions: transactions.map(row => ({
+        type: row.transaction_type,
+        points: Number(row.points_delta),
+        balanceAfter: Number(row.balance_after),
+        description: row.description,
+        createdAt: parseDate(row.created_at)
+      })),
+      programmeActive: false
+    });
+  } catch (error) { return next(error); }
+});
+
+router.get("/vouchers", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const [rows] = await pool.execute(
+      `SELECT id, source_type, code, discount_type, discount_value, min_order,
+              max_discount, starts_at, expires_at, status, redeemed_order_number, created_at
+       FROM customer_vouchers
+       WHERE customer_id = ?
+       ORDER BY created_at DESC LIMIT 100`,
+      [customer.id]
+    );
+    return res.json({ vouchers: rows.map(row => ({
+      id: row.id,
+      source: row.source_type,
+      code: row.code,
+      discountType: row.discount_type,
+      discountValue: Number(row.discount_value),
+      minimumOrder: Number(row.min_order),
+      maximumDiscount: row.max_discount === null ? null : Number(row.max_discount),
+      startsAt: parseDate(row.starts_at),
+      expiresAt: parseDate(row.expires_at),
+      status: row.status,
+      redeemedOrderNumber: row.redeemed_order_number || null,
+      createdAt: parseDate(row.created_at)
+    })) });
+  } catch (error) { return next(error); }
+});
+
+// Each customer receives one stable referral code. Reward settlement remains
+// disabled until the programme's financial rules and return window are approved.
+router.get("/referrals", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    let [codes] = await pool.execute(
+      "SELECT referral_code FROM customer_referral_codes WHERE customer_id = ? LIMIT 1",
+      [customer.id]
+    );
+    if (!codes.length) {
+      for (let attempt = 0; attempt < 3 && !codes.length; attempt += 1) {
+        const code = `SARINE-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+        try {
+          await pool.execute(
+            "INSERT INTO customer_referral_codes (customer_id, referral_code) VALUES (?, ?)",
+            [customer.id, code]
+          );
+        } catch (error) {
+          if (error.code !== "ER_DUP_ENTRY") throw error;
+        }
+        [codes] = await pool.execute(
+          "SELECT referral_code FROM customer_referral_codes WHERE customer_id = ? LIMIT 1",
+          [customer.id]
+        );
+      }
+    }
+    if (!codes.length) throw new Error("Unable to create a referral code. Please try again.");
+    const [rows] = await pool.execute(
+      `SELECT status, attributed_at, qualified_at, rewarded_at
+       FROM customer_referrals
+       WHERE referrer_customer_id = ?
+       ORDER BY created_at DESC LIMIT 100`,
+      [customer.id]
+    );
+    return res.json({
+      referralCode: codes[0].referral_code,
+      referrals: rows.map(row => ({
+        status: row.status,
+        attributedAt: parseDate(row.attributed_at),
+        qualifiedAt: parseDate(row.qualified_at),
+        rewardedAt: parseDate(row.rewarded_at)
+      })),
+      rewardsEnabled: false
+    });
+  } catch (error) { return next(error); }
+});
+
+router.post("/referrals/attribute", async (req, res, next) => {
+  let connection;
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const referralCode = String(req.body?.referralCode || "").trim().toUpperCase();
+    if (!/^SARINE-[A-F0-9]{8}$/.test(referralCode)) {
+      return res.status(400).json({ error: "Enter a valid SARINE referral code." });
+    }
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    const [referrers] = await connection.execute(
+      `SELECT c.id, c.email_normalized, c.phone_normalized
+       FROM customer_referral_codes rc
+       INNER JOIN customers c ON c.id = rc.customer_id AND c.status = 'active'
+       WHERE rc.referral_code = ? LIMIT 1 FOR UPDATE`,
+      [referralCode]
+    );
+    if (!referrers.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: "Referral code not found." });
+    }
+    const referrer = referrers[0];
+    const [selfRows] = await connection.execute(
+      "SELECT email_normalized, phone_normalized FROM customers WHERE id = ? LIMIT 1",
+      [customer.id]
+    );
+    const sameEmail = selfRows[0]?.email_normalized && referrer.email_normalized &&
+      String(selfRows[0].email_normalized).toLowerCase() === String(referrer.email_normalized).toLowerCase();
+    const samePhone = selfRows[0]?.phone_normalized && referrer.phone_normalized &&
+      String(selfRows[0].phone_normalized) === String(referrer.phone_normalized);
+    if (referrer.id === customer.id || sameEmail || samePhone) {
+      await connection.rollback();
+      return res.status(400).json({ error: "You cannot apply your own referral code." });
+    }
+    const [existingReferral] = await connection.execute(
+      "SELECT id FROM customer_referrals WHERE referred_customer_id = ? LIMIT 1",
+      [customer.id]
+    );
+    const [existingOrders] = await connection.execute(
+      "SELECT id FROM orders WHERE customer_id = ? LIMIT 1",
+      [customer.id]
+    );
+    if (existingReferral.length || existingOrders.length) {
+      await connection.rollback();
+      return res.status(409).json({ error: "A referral code can only be applied before your first order and only once." });
+    }
+    await connection.execute(
+      `INSERT INTO customer_referrals
+       (id, referrer_customer_id, referred_customer_id, referral_code, status)
+       VALUES (?, ?, ?, ?, 'pending')`,
+      [crypto.randomUUID(), referrer.id, customer.id, referralCode]
+    );
+    await connection.commit();
+    return res.status(201).json({ success: true, message: "Referral code linked to your account. Reward eligibility will be confirmed under the published programme rules." });
+  } catch (error) {
+    if (connection) await connection.rollback().catch(() => {});
+    if (error.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "A referral code has already been applied to this account." });
+    return next(error);
+  } finally { connection?.release(); }
+});
+
+router.get("/notifications", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const [rows] = await pool.execute(
+      `SELECT id, notification_type, title, message, action_url, read_at, created_at
+       FROM customer_notifications
+       WHERE customer_id = ? ORDER BY created_at DESC LIMIT 100`,
+      [customer.id]
+    );
+    return res.json({
+      unreadCount: rows.filter(row => !row.read_at).length,
+      notifications: rows.map(row => ({
+        id: row.id,
+        type: row.notification_type,
+        title: row.title,
+        message: row.message,
+        actionUrl: row.action_url || null,
+        readAt: parseDate(row.read_at),
+        createdAt: parseDate(row.created_at)
+      }))
+    });
+  } catch (error) { return next(error); }
+});
+
+router.patch("/notifications/:id/read", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const [result] = await pool.execute(
+      "UPDATE customer_notifications SET read_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND customer_id = ? AND read_at IS NULL",
+      [req.params.id, customer.id]
+    );
+    if (!result.affectedRows) {
+      const [rows] = await pool.execute(
+        "SELECT id FROM customer_notifications WHERE id = ? AND customer_id = ? LIMIT 1",
+        [req.params.id, customer.id]
+      );
+      if (!rows.length) return res.status(404).json({ error: "Notification not found." });
+    }
+    return res.json({ success: true });
+  } catch (error) { return next(error); }
+});
+
+export default router;

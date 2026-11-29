@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { requireAdminAuth } from "./adminAuth.js";
 import { pool } from "./db.js";
 import { ensureMarketingSchema, validateCouponPayload } from "./marketingPolicy.js";
+import { validatePersonalVoucherInput, personalVoucherInsertValues } from "./customerVoucherAdminPolicy.js";
 
 const router = Router();
 router.use(requireAdminAuth);
@@ -91,6 +92,97 @@ router.delete("/coupons/:id", async (req, res, next) => {
     if (!result.affectedRows) return res.status(404).json({ error: "Coupon not found." });
     res.json({ success: true });
   } catch (error) { next(error); }
+});
+
+
+function isMissingCustomerVoucherTable(error) {
+  return error?.code === "ER_NO_SUCH_TABLE";
+}
+
+function mapPersonalVoucher(row) {
+  return {
+    id: row.id,
+    customerEmail: row.customer_email,
+    code: row.code,
+    sourceType: row.source_type,
+    discountType: row.discount_type,
+    discountValue: Number(row.discount_value),
+    minOrder: Number(row.min_order),
+    maxDiscount: row.max_discount === null ? null : Number(row.max_discount),
+    startsAt: row.starts_at,
+    expiresAt: row.expires_at,
+    status: row.status,
+    redeemedOrderNumber: row.redeemed_order_number,
+    createdAt: row.created_at
+  };
+}
+
+// Personal vouchers are issued to one existing customer account, never as public coupons.
+router.get("/personal-vouchers", async (req, res, next) => {
+  try {
+    const email = String(req.query.email || "").trim().toLowerCase();
+    const values = [];
+    let where = "";
+    if (email) { where = "WHERE LOWER(c.email_normalized) = ?"; values.push(email); }
+    const [rows] = await pool.execute(
+      `SELECT v.*, c.email_normalized AS customer_email
+       FROM customer_vouchers v
+       INNER JOIN customers c ON c.id = v.customer_id
+       ${where}
+       ORDER BY v.created_at DESC LIMIT 200`,
+      values
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({ vouchers: rows.map(mapPersonalVoucher) });
+  } catch (error) {
+    if (isMissingCustomerVoucherTable(error)) return res.status(409).json({ error: "Customer Account Centre database migration is required before personal vouchers can be issued." });
+    return next(error);
+  }
+});
+
+router.post("/personal-vouchers", async (req, res, next) => {
+  try {
+    const input = validatePersonalVoucherInput(req.body);
+    const [customers] = await pool.execute(
+      "SELECT id, email_normalized FROM customers WHERE LOWER(email_normalized) = ? AND status = 'active' LIMIT 1",
+      [input.customerEmail]
+    );
+    if (!customers.length) return res.status(404).json({ error: "No active customer account was found for this email." });
+    const values = personalVoucherInsertValues(customers[0].id, input);
+    await pool.execute(
+      `INSERT INTO customer_vouchers
+       (id, customer_id, source_type, source_reference, code, discount_type, discount_value,
+        min_order, max_discount, starts_at, expires_at, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      values
+    );
+    const [rows] = await pool.execute(
+      `SELECT v.*, c.email_normalized AS customer_email
+       FROM customer_vouchers v INNER JOIN customers c ON c.id = v.customer_id
+       WHERE v.id = ? LIMIT 1`,
+      [values[0]]
+    );
+    return res.status(201).json({ voucher: mapPersonalVoucher(rows[0]) });
+  } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "A voucher with this code already exists." });
+    if (isMissingCustomerVoucherTable(error)) return res.status(409).json({ error: "Customer Account Centre database migration is required before personal vouchers can be issued." });
+    if (error.message && /email|voucher|discount|minimum|expiry|start|source|maximum/i.test(error.message)) return res.status(400).json({ error: error.message });
+    return next(error);
+  }
+});
+
+router.patch("/personal-vouchers/:id/revoke", async (req, res, next) => {
+  try {
+    const [result] = await pool.execute(
+      "UPDATE customer_vouchers SET status = 'revoked', updated_at = UTC_TIMESTAMP(3) WHERE id = ? AND status = 'available'",
+      [req.params.id]
+    );
+    if (!result.affectedRows) return res.status(409).json({ error: "Voucher not found or no longer available to revoke." });
+    return res.json({ success: true });
+  } catch (error) {
+    if (isMissingCustomerVoucherTable(error)) return res.status(409).json({ error: "Customer Account Centre database migration is required before personal vouchers can be managed." });
+    return next(error);
+  }
 });
 
 export default router;

@@ -19,6 +19,8 @@ import { matchesOrderRazorpayId } from "./paymentValidation.js";
 import { ensurePaymentEventLogTable } from "./paymentEventPolicy.js";
 import { ensureMarketingSchema, lockAndValidateCoupon, reserveCouponRedemption, confirmCouponRedemption, releaseCouponRedemptionForCancelledOrder } from "./marketingPolicy.js";
 import { settleCapturedPayment } from "./paymentSettlement.js";
+import { createCustomerOrderNotification } from "./customerNotificationPolicy.js";
+import { lockAndValidateCustomerVoucher, reserveCustomerVoucher, releaseCustomerVoucherForCancelledOrder } from "./customerVoucherPolicy.js";
 
 function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -300,6 +302,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
     }
 
     let coupon = null;
+    let personalVoucher = null;
     let discountAmount = 0;
     let appliedCampaign = null;
     try {
@@ -314,9 +317,17 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
           0
         );
       } else {
-        const validatedCoupon = await lockAndValidateCoupon(connection, couponCode, calculatedSubtotal, customerEmail);
-        coupon = validatedCoupon.coupon;
-        discountAmount = validatedCoupon.discountAmount;
+        const validatedPersonalVoucher = await lockAndValidateCustomerVoucher(
+          connection, couponCode, customerId, calculatedSubtotal
+        );
+        if (validatedPersonalVoucher) {
+          personalVoucher = validatedPersonalVoucher.voucher;
+          discountAmount = validatedPersonalVoucher.discountAmount;
+        } else {
+          const validatedCoupon = await lockAndValidateCoupon(connection, couponCode, calculatedSubtotal, customerEmail);
+          coupon = validatedCoupon.coupon;
+          discountAmount = validatedCoupon.discountAmount;
+        }
       }
     } catch (promotionError) {
       await connection.rollback();
@@ -423,7 +434,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         subtotal: calculatedSubtotal,
         shippingFee,
         total,
-        couponCode: coupon?.code || null,
+        couponCode: coupon?.code || personalVoucher?.code || null,
         discountAmount,
         publicTokenHash
       });
@@ -444,6 +455,14 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         [orderNumber]
       );
       await reserveCouponRedemption(connection, coupon, orderNumber, customerEmail, discountAmount, "redeemed");
+      await reserveCustomerVoucher(connection, personalVoucher, orderNumber, "redeemed");
+      await createCustomerOrderNotification(connection, {
+        customerId,
+        orderNumber,
+        event: "placed",
+        title: "Your SARINE order is confirmed",
+        message: `Your cash-on-delivery order ${orderNumber} has been placed successfully.`
+      });
 
       await connection.commit();
       connection.release();
@@ -457,7 +476,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         subtotal: calculatedSubtotal,
         shippingFee,
         discountAmount,
-        couponCode: coupon?.code || null,
+        couponCode: coupon?.code || personalVoucher?.code || null,
         promotion: appliedCampaign ? { id: appliedCampaign.id, name: appliedCampaign.name || appliedCampaign.title, discountPercent: Number(appliedCampaign.storewideDiscountPercent), discountAmount } : null,
         total
       });
@@ -474,7 +493,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         subtotal: calculatedSubtotal,
         shippingFee,
         total,
-        couponCode: coupon?.code || null,
+        couponCode: coupon?.code || personalVoucher?.code || null,
         discountAmount,
         publicTokenHash
       });
@@ -495,6 +514,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         [orderNumber]
       );
       await reserveCouponRedemption(connection, coupon, orderNumber, customerEmail, discountAmount, "reserved");
+      await reserveCustomerVoucher(connection, personalVoucher, orderNumber, "reserved");
 
       await connection.commit();
       connection.release();
@@ -542,6 +562,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         if (failedOrder.coupon_code) {
           await releaseCouponRedemptionForCancelledOrder(connection, failedOrder.id);
         }
+        await releaseCustomerVoucherForCancelledOrder(connection, failedOrder.id);
         await connection.commit();
         connection.release();
         connection = null;
@@ -567,7 +588,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         subtotal: calculatedSubtotal,
         shippingFee,
         discountAmount,
-        couponCode: coupon?.code || null,
+        couponCode: coupon?.code || personalVoucher?.code || null,
         promotion: appliedCampaign ? { id: appliedCampaign.id, name: appliedCampaign.name || appliedCampaign.title, discountPercent: Number(appliedCampaign.storewideDiscountPercent), discountAmount } : null,
         total
       });

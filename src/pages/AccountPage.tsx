@@ -37,6 +37,9 @@ import { WalletSection } from '../components/account/WalletSection';
 import { SupportSection } from '../components/account/SupportSection';
 import { RewardsEarnSection } from '../components/account/RewardsEarnSection';
 import { RewardsRedeemSection } from '../components/account/RewardsRedeemSection';
+import { VoucherWalletSection } from '../components/account/VoucherWalletSection';
+import { MyReviewsSection } from '../components/account/MyReviewsSection';
+import { NotificationsSection } from '../components/account/NotificationsSection';
 import { FaqsSection } from '../components/account/FaqsSection';
 import { PrivacySection } from '../components/account/PrivacySection';
 import { AddressesSection } from '../components/account/AddressesSection';
@@ -65,7 +68,7 @@ import {
 export const AccountPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { wishlistProducts, count: wishlistCount, openWishlist, removeFromWishlist } = useWishlist();
+  const { wishlistProducts, count: wishlistCount, openWishlist, removeFromWishlist, syncWithAccount, disconnectAccount } = useWishlist();
   const { addItem, openDrawer } = useCart();
 
   // Authentication State
@@ -79,12 +82,15 @@ export const AccountPage: React.FC = () => {
   const [activeSection, setActiveSection] = useState<AccountSection>(() => {
     const rawSection = searchParams.get('section');
     if (rawSection === 'returns') return 'orders';
-    if (rawSection === 'notifications' || rawSection === 'security') return 'profile';
+    if (rawSection === 'security') return 'profile';
     const validSections: AccountSection[] = [
       'orders',
       'plan-of-purchase',
       'wishlist',
       'wallet',
+      'vouchers',
+      'reviews',
+      'notifications',
       'addresses',
       'support',
       'how-to-earn',
@@ -141,6 +147,20 @@ export const AccountPage: React.FC = () => {
     });
     return () => { active = false; };
   }, []);
+
+  // Keep the signed-in customer's wishlist in MariaDB and restore the
+  // separate guest list after sign-out. Guest browsing remains local-only.
+  const authenticatedCustomerId = currentUser?.id || null;
+  useEffect(() => {
+    if (loadingAuth) return;
+    if (authenticatedCustomerId) {
+      syncWithAccount().catch((error) => {
+        console.error("[AccountPage] Failed to synchronize customer wishlist:", error);
+      });
+    } else {
+      disconnectAccount();
+    }
+  }, [loadingAuth, authenticatedCustomerId, syncWithAccount, disconnectAccount]);
 
   // 2. Fetch Customer Orders when signed in
   const loadOrders = useCallback(async () => {
@@ -1049,6 +1069,11 @@ export const AccountPage: React.FC = () => {
             {activeSection === 'wallet' && (
               <WalletSection userEmail={currentUser.email} />
             )}
+
+            {/* Personal vouchers assigned to this authenticated customer */}
+            {activeSection === 'vouchers' && <VoucherWalletSection />}
+            {activeSection === 'reviews' && <MyReviewsSection orders={orders} />}
+            {activeSection === 'notifications' && <NotificationsSection />}
 
             {/* ===============================================================
                 5. DELIVERY ADDRESSES (Persistent CRUD per UID)

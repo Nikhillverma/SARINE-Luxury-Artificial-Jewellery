@@ -1,6 +1,8 @@
 import { formatVariantLabel as defaultFormatVariantLabel } from "./productVariantPolicy.js";
 import { sortStockItems as defaultSortStockItems } from "./stockLockPolicy.js";
 import { classifyCapturedPayment as defaultClassifyCapturedPayment } from "./paymentValidation.js";
+import { createCustomerOrderNotification } from "./customerNotificationPolicy.js";
+import { confirmCustomerVoucher, releaseCustomerVoucherForCancelledOrder } from "./customerVoucherPolicy.js";
 
 /**
  * Apply a captured Razorpay payment inside the caller's already-open transaction.
@@ -251,6 +253,14 @@ export async function settleCapturedPayment(connection, {
         [order.id, order.order_status]
       );
       await confirmCoupon(connection, order.id);
+      await confirmCustomerVoucher(connection, cleanOrderNumber);
+      await createCustomerOrderNotification(connection, {
+        customerId: order.customer_id,
+        orderNumber: cleanOrderNumber,
+        event: "confirmed",
+        title: "Payment confirmed",
+        message: `Payment for your SARINE order ${cleanOrderNumber} was successful. Your order is confirmed.`
+      });
       await writePaymentEvent(connection, {
         orderId: order.id,
         orderNumber: cleanOrderNumber,
@@ -302,6 +312,7 @@ export async function settleCapturedPayment(connection, {
       if (order.coupon_code) {
         await releaseCoupon(connection, order.id);
       }
+      await releaseCustomerVoucherForCancelledOrder(connection, cleanOrderNumber);
 
       return onResult({
         success: false,

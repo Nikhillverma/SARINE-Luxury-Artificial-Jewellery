@@ -1,131 +1,147 @@
-/**
- * How to Earn Section for SARINE Customer Account.
- * Details verified reward points, patron referral benefits, and birthday perks.
- * Displays only authentic reward structures without unconfigured promises.
- */
+import React, { useEffect, useState } from "react";
+import { Gift, Users, Info, Sparkles, RefreshCw, Copy, Check } from "lucide-react";
+import { customerAccountService } from "../../services/customerAccountService";
 
-import React, { useState } from 'react';
-import { Gift, Sparkles, Users, Award, ShoppingBag, Copy, Check, Info } from 'lucide-react';
-
-interface RewardsEarnSectionProps {
-  userId?: string;
-  userEmail?: string | null;
+interface RewardsSummary {
+  balancePoints: number;
+  lifetimeEarned: number;
+  lifetimeRedeemed: number;
+  programmeActive: boolean;
+}
+interface ReferralSummary {
+  referralCode: string;
+  referrals: Array<{ status: string; attributedAt: string | null; qualifiedAt: string | null; rewardedAt: string | null }>;
+  rewardsEnabled: boolean;
 }
 
-export const RewardsEarnSection: React.FC<RewardsEarnSectionProps> = ({ userId, userEmail }) => {
+export const RewardsEarnSection: React.FC<{ userId?: string; userEmail?: string | null }> = () => {
+  const [summary, setSummary] = useState<RewardsSummary | null>(null);
+  const [referrals, setReferrals] = useState<ReferralSummary | null>(null);
+  const [referralInput, setReferralInput] = useState("");
+  const [referralMessage, setReferralMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [savingReferral, setSavingReferral] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Deterministic patron referral code
-  const referralCode = `SARINE-${(userId || 'ATELIER').slice(0, 6).toUpperCase()}`;
+  const refresh = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [rewardResult, referralResult] = await Promise.all([
+        customerAccountService.getRewards(),
+        customerAccountService.getReferrals()
+      ]);
+      setSummary(rewardResult);
+      setReferrals(referralResult);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load rewards and referrals.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(referralCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  useEffect(() => { void refresh(); }, []);
+
+  const copyCode = async () => {
+    if (!referrals?.referralCode) return;
+    try {
+      await navigator.clipboard.writeText(referrals.referralCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError("Unable to copy the referral code. Please select and copy it manually.");
+    }
+  };
+
+  const applyReferral = async () => {
+    setSavingReferral(true);
+    setReferralMessage(null);
+    setError(null);
+    try {
+      const result = await customerAccountService.applyReferralCode(referralInput.trim());
+      setReferralMessage(result.message);
+      setReferralInput("");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to apply this referral code.");
+    } finally {
+      setSavingReferral(false);
+    }
   };
 
   return (
-    <div className="bg-white p-6 sm:p-8 border border-[#E7DCEB] rounded-xs shadow-xs space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div>
-        <h3 className="font-serif text-xl sm:text-2xl text-[#302438]">How to Earn Rewards</h3>
-        <p className="text-xs sm:text-sm text-[#6F6475] mt-1 leading-relaxed">
-          Discover how every jewellery purchase, patron referral, and atelier milestone earns you reward credits.
-        </p>
+    <div className="bg-white p-6 sm:p-8 border border-[#E7DCEB] rounded-xs shadow-xs space-y-6 animate-fadeIn">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-serif text-xl sm:text-2xl text-[#302438]">SARINE Rewards & Referrals</h3>
+          <p className="text-xs sm:text-sm text-[#6F6475] mt-1">Your server-recorded points and referral activity.</p>
+        </div>
+        <button type="button" onClick={() => void refresh()} disabled={loading} className="min-h-[40px] px-3 border border-[#E7DCEB] text-[#563568] text-xs rounded-xs flex items-center gap-2 disabled:opacity-50"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /> Refresh</button>
       </div>
 
-      {/* Patron Referral Code Banner */}
-      <div className="p-5 sm:p-6 bg-gradient-to-r from-[#FAF5FC] to-white border border-[#B69ACF]/50 rounded-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="p-4 border border-[#E7DCEB] rounded-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[10px] uppercase tracking-wider text-[#6F6475]">Server-recorded points balance</p>
+          <p className="font-serif text-2xl text-[#563568]">{loading ? "…" : `${summary?.balancePoints ?? 0} points`}</p>
+          <p className="text-[11px] text-[#6F6475]">Lifetime earned: {summary?.lifetimeEarned ?? 0} · Redeemed: {summary?.lifetimeRedeemed ?? 0}</p>
+        </div>
+      </div>
+
+      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {referralMessage && <p role="status" className="text-xs text-emerald-700">{referralMessage}</p>}
+
+      <div className="p-5 bg-[#FAF5FC] border border-[#B69ACF]/40 rounded-xs space-y-3">
+        <div className="flex items-start gap-3">
+          <Users size={19} className="text-[#563568] shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold text-[#302438]">Your SARINE referral code</h4>
+            <p className="text-xs text-[#6F6475]">Share this code with a friend. Referral attribution is recorded securely; rewards remain disabled until the programme's amounts and qualifying conditions are approved.</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="px-4 py-3 bg-white border border-[#D9C9E1] text-sm tracking-widest text-[#563568]">{loading ? "Loading…" : referrals?.referralCode || "Not available"}</code>
+          <button type="button" disabled={!referrals?.referralCode} onClick={() => void copyCode()} className="min-h-[44px] px-4 bg-[#563568] text-white text-xs rounded-xs flex items-center gap-2 disabled:opacity-50">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy code"}</button>
+        </div>
+        {referrals && <p className="text-[11px] text-[#6F6475]">{referrals.referrals.length} referral {referrals.referrals.length === 1 ? "record" : "records"} linked to your code.</p>}
+      </div>
+
+      <div className="p-5 border border-[#E7DCEB] rounded-xs space-y-3">
+        <div className="flex items-start gap-3">
+          <Gift size={18} className="text-[#563568] shrink-0 mt-0.5" />
+          <div>
+            <h4 className="text-sm font-semibold text-[#302438]">Have a referral code?</h4>
+            <p className="text-xs text-[#6F6475]">Apply it once before your first order. A code cannot be applied to an account that has already placed an order.</p>
+          </div>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input value={referralInput} onChange={event => setReferralInput(event.target.value.toUpperCase())} maxLength={40} placeholder="SARINE-XXXXXXXX" className="min-h-[44px] flex-1 border border-[#D9C9E1] rounded-xs px-3 text-xs uppercase tracking-wider" />
+          <button type="button" disabled={savingReferral || !referralInput.trim()} onClick={() => void applyReferral()} className="min-h-[44px] px-5 bg-[#563568] text-white text-xs rounded-xs disabled:opacity-50">{savingReferral ? "Applying…" : "Apply code"}</button>
+        </div>
+      </div>
+
+      <div className="p-5 bg-[#FAF5FC] border border-[#B69ACF]/40 rounded-xs flex items-start gap-3">
+        <Sparkles size={18} className="text-[#563568] shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <span className="text-[10px] uppercase tracking-wider text-[#563568] font-bold block">
-            Your Personal Patron Referral Code
-          </span>
-          <p className="text-xs text-[#302438] font-medium">
-            Give 10% off to friends • Earn 250 Points (₹250) on their first order
-          </p>
-          <p className="text-[11px] text-[#6F6475]">
-            Share your unique code. Points are credited once their jewellery piece is delivered.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="px-3.5 py-2 bg-white border border-[#563568]/30 rounded-xs font-mono font-semibold text-xs text-[#563568] tracking-widest">
-            {referralCode}
-          </div>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="min-h-[44px] px-4 py-2 bg-[#563568] hover:bg-[#80609A] text-white text-xs font-medium rounded-xs transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer shrink-0"
-            aria-label="Copy referral code"
-          >
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            <span>{copied ? 'Copied' : 'Copy Code'}</span>
-          </button>
+          <h4 className="text-sm font-semibold text-[#302438]">Points programme is not active yet</h4>
+          <p className="text-xs text-[#6F6475] leading-relaxed">No points are currently being earned or redeemed. SARINE will publish the earning rate, redemption value, expiry and return conditions before activation.</p>
         </div>
       </div>
 
-      {/* 4 Pillars of Earning */}
-      <div className="space-y-4">
-        <h4 className="font-serif text-base text-[#302438]">Ways to Earn Atelier Points</h4>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          {/* 1. Shopping Points */}
-          <div className="p-5 border border-[#E7DCEB] rounded-xs bg-white space-y-2">
-            <div className="w-9 h-9 rounded-full bg-[#FAF5FC] border border-[#E7DCEB] flex items-center justify-center text-[#563568]">
-              <ShoppingBag size={16} />
-            </div>
-            <h5 className="font-semibold text-[#302438] text-sm">1 Point per ₹100 Spent</h5>
-            <p className="text-[#6F6475] leading-relaxed">
-              Earn 1 reward point for every ₹100 spent across all collections. Points activate automatically 7 days after delivery (post-return inspection window).
-            </p>
-          </div>
-
-          {/* 2. Referrals */}
-          <div className="p-5 border border-[#E7DCEB] rounded-xs bg-white space-y-2">
-            <div className="w-9 h-9 rounded-full bg-[#FAF5FC] border border-[#E7DCEB] flex items-center justify-center text-[#563568]">
-              <Users size={16} />
-            </div>
-            <h5 className="font-semibold text-[#302438] text-sm">250 Points per Patron Referral</h5>
-            <p className="text-[#6F6475] leading-relaxed">
-              When friends place their first purchase using your referral code, they receive 10% off and 250 points are deposited to your account.
-            </p>
-          </div>
-
-          {/* 3. Birthday Celebrations */}
-          <div className="p-5 border border-[#E7DCEB] rounded-xs bg-white space-y-2">
-            <div className="w-9 h-9 rounded-full bg-[#FAF5FC] border border-[#E7DCEB] flex items-center justify-center text-[#563568]">
-              <Gift size={16} />
-            </div>
-            <h5 className="font-semibold text-[#302438] text-sm">₹500 Birthday Month Credit</h5>
-            <p className="text-[#6F6475] leading-relaxed">
-              Celebrate your milestone with a bespoke ₹500 voucher credited to your registered profile during your birthday month.
-            </p>
-          </div>
-
-          {/* 4. Atelier Sign Up */}
-          <div className="p-5 border border-[#E7DCEB] rounded-xs bg-white space-y-2">
-            <div className="w-9 h-9 rounded-full bg-[#FAF5FC] border border-[#E7DCEB] flex items-center justify-center text-[#563568]">
-              <Award size={16} />
-            </div>
-            <h5 className="font-semibold text-[#302438] text-sm">100 Welcome Points</h5>
-            <p className="text-[#6F6475] leading-relaxed">
-              Enjoy 100 introductory points upon creating your member profile to begin your demi-fine jewellery collection.
-            </p>
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="p-5 border border-[#E7DCEB] rounded-xs space-y-2">
+          <h4 className="text-sm font-semibold text-[#302438]">Reward points</h4>
+          <p className="text-xs text-[#6F6475] leading-relaxed">Eligible purchases, returns and adjustments will be recorded in your account ledger after the programme launches.</p>
+        </div>
+        <div className="p-5 border border-[#E7DCEB] rounded-xs space-y-2">
+          <h4 className="text-sm font-semibold text-[#302438]">Refer & Earn</h4>
+          <p className="text-xs text-[#6F6475] leading-relaxed">Referral attribution is recorded, but reward issuance is disabled until the qualifying order, return window and reward values are approved.</p>
         </div>
       </div>
 
-      {/* Program Integrity Policy */}
-      <div className="p-4 bg-[#FAF5FC] border border-[#E7DCEB] rounded-xs text-xs text-[#6F6475] space-y-2">
-        <div className="flex items-center gap-1.5 font-semibold text-[#563568]">
-          <Info size={14} />
-          <span>Reward Integrity & Settlement Guidelines</span>
-        </div>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Points are strictly non-transferable and tied to your authenticated Firebase member account.</li>
-          <li>If an order is cancelled or refunded, points earned from that order are reversed.</li>
-          <li>Points remain active for 365 days from the date of issue.</li>
-        </ul>
+      <div className="p-4 border border-[#E7DCEB] rounded-xs text-xs text-[#6F6475] flex items-start gap-2">
+        <Info size={15} className="text-[#563568] shrink-0 mt-0.5" />
+        Reward amounts and programme conditions will be published before activation. Birthday rewards are not part of the SARINE programme.
       </div>
     </div>
   );
