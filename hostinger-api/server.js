@@ -360,6 +360,7 @@ app.use("/api/admin", (req, res, next) => {
 });
 app.use("/api/customer/auth", requireTrustedBrowserOrigin);
 app.use("/api/customer/account", requireTrustedBrowserOrigin);
+app.use("/api/customer/product-features", requireTrustedBrowserOrigin);
 app.use("/api/customer", customerAccountSecurityRouter);
 app.use("/api/customer/account", customerAccountCentreRouter);
 app.use("/api/customer/product-features", customerProductFeaturesRouter);
