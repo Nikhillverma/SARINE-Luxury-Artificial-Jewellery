@@ -56,8 +56,8 @@ async function ensureSupportSchema() {
   return schemaReady;
 }
 
-function ticketNumber(id) {
-  return `SAR-SUP-${String(id).padStart(6, "0")}`;
+function ticketNumber() {
+  return `SAR-SUP-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
 }
 function mapTicket(row) {
   return {
@@ -144,13 +144,12 @@ customerRouter.post("/", ticketLimiter, async (req, res, next) => {
       }
       orderId = orders[0].id;
     }
+    const number = ticketNumber();
     const [insert] = await connection.execute(
-      "INSERT INTO customer_support_tickets (ticket_number, customer_id, order_id, order_number, category, subject, status) VALUES ('PENDING', ?, ?, ?, ?, ?, 'open')",
-      [customer.id, orderId, orderNumber || null, category, subject]
+      "INSERT INTO customer_support_tickets (ticket_number, customer_id, order_id, order_number, category, subject, status) VALUES (?, ?, ?, ?, ?, ?, 'open')",
+      [number, customer.id, orderId, orderNumber || null, category, subject]
     );
     const id = Number(insert.insertId);
-    const number = ticketNumber(id);
-    await connection.execute("UPDATE customer_support_tickets SET ticket_number = ? WHERE id = ?", [number, id]);
     await connection.execute(
       "INSERT INTO customer_support_messages (ticket_id, sender_type, sender_id, message) VALUES (?, 'customer', ?, ?)",
       [id, customer.id, message]
