@@ -15,6 +15,7 @@ import { CustomerSecuritySection } from "../components/account/CustomerSecurityS
 import { CommunicationPreferencesSection } from "../components/account/CommunicationPreferencesSection";
 import { CustomerProfileSection } from "../components/account/CustomerProfileSection";
 import { CustomerProductFeaturesSection } from "../components/account/CustomerProductFeaturesSection";
+import { CustomerStylePreferencesSection, JewelleryCareGuideSection } from "../components/account/CustomerStyleCareSections";
 import { productService } from "../services";
 import { useCart } from "../context/CartContext";
 
@@ -41,12 +42,12 @@ export const AccountPage: React.FC = () => {
   const [returnReason, setReturnReason] = useState("Item arrived damaged or scratched");
   const [returnNotes, setReturnNotes] = useState("");
   const [actionMessage, setActionMessage] = useState("");
-  type AccountSection = "overview" | "profile" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications" | "returns" | "support" | "security" | "preferences" | "product-tools";
+  type AccountSection = "overview" | "profile" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications" | "returns" | "support" | "security" | "preferences" | "product-tools" | "style-preferences" | "care-guide";
   const [activeSection, setActiveSection] = useState<AccountSection>("overview");
 
   useEffect(() => {
     const syncSection = () => {
-      const match = window.location.hash.match(/^#account-page-(overview|profile|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications|returns|support|security|preferences|product-tools)$/);
+      const match = window.location.hash.match(/^#account-page-(overview|profile|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications|returns|support|security|preferences|product-tools|style-preferences|care-guide)$/);
       setActiveSection((match?.[1] as AccountSection) || "overview");
     };
     syncSection();
@@ -266,6 +267,8 @@ export const AccountPage: React.FC = () => {
               )}
             </section>}
             {activeSection === "profile" && <CustomerProfileSection customer={customer} onUpdated={setCustomer} />}
+            {activeSection === "style-preferences" && <CustomerStylePreferencesSection />}
+            {activeSection === "care-guide" && <JewelleryCareGuideSection />}
             {activeSection === "addresses" && <section className="min-w-0"><CustomerAddressBook /></section>}
             {activeSection === "returns" && <ReturnsExchangesSection orders={orders} onRefreshOrders={loadOrders} />}
             {activeSection === "support" && <MySupportSection orders={orders} />}
