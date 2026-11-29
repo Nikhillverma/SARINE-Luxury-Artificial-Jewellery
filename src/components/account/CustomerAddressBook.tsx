@@ -11,6 +11,7 @@ export const CustomerAddressBook: React.FC = () => {
   const [draft, setDraft] = useState<Omit<CustomerSavedAddress, "id"> & { id?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [settingDefault, setSettingDefault] = useState("");
   const [error, setError] = useState("");
 
   const load = async () => {
@@ -40,6 +41,16 @@ export const CustomerAddressBook: React.FC = () => {
     finally { setSaving(false); }
   };
 
+  const setDefault = async (address: CustomerSavedAddress) => {
+    setSettingDefault(address.id);
+    setError("");
+    try {
+      await customerAuthService.saveAddress({ ...address, isDefault: true });
+      await load();
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to set the default address."); }
+    finally { setSettingDefault(""); }
+  };
+
   const remove = async (address: CustomerSavedAddress) => {
     if (!window.confirm("Remove this saved delivery address?")) return;
     setError("");
@@ -62,7 +73,7 @@ export const CustomerAddressBook: React.FC = () => {
           {addresses.map(address => <article key={address.id} className="border border-[var(--border)] p-4">
             <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2"><MapPin size={15} className="text-[#9B7CB0]"/><strong className="text-sm text-[var(--heading)]">{address.fullName}</strong></div>{address.isDefault && <span className="inline-flex items-center gap-1 text-[10px] text-[#8A6A36]"><Star size={11}/> Default</span>}</div>
             <p className="mt-2 text-xs leading-5 text-[var(--body)]">{address.line1}{address.line2 ? `, ${address.line2}` : ""}<br/>{address.city}, {address.state} - {address.pincode}<br/>+91 {address.phone}</p>
-            <div className="mt-3 flex gap-3"><button type="button" onClick={() => { setDraft({ ...address }); setError(""); }} className="text-xs text-[var(--plum)] underline">Edit</button><button type="button" onClick={() => void remove(address)} className="inline-flex items-center gap-1 text-xs text-red-700"><Trash2 size={12}/> Remove</button></div>
+            <div className="mt-3 flex flex-wrap items-center gap-3"><button type="button" onClick={() => { setDraft({ ...address }); setError(""); }} className="text-xs text-[var(--plum)] underline">Edit</button>{!address.isDefault && <button type="button" disabled={settingDefault === address.id} onClick={() => void setDefault(address)} className="text-xs text-[var(--plum)] underline disabled:opacity-50">{settingDefault === address.id ? "Setting…" : "Set as default"}</button>}<button type="button" onClick={() => void remove(address)} className="inline-flex items-center gap-1 text-xs text-red-700"><Trash2 size={12}/> Remove</button></div>
           </article>)}
         </div>
       )}
