@@ -22,7 +22,7 @@ export interface ProductFilterOptions {
 export interface IProductService {
   getProducts(filters?: ProductFilterOptions): Promise<Product[]>;
   getProductBySlug(slug: string, options?: { includeAll?: boolean; productCollection?: ProductCollection }): Promise<Product | null>;
-  getProductsByIds(ids: string[], options?: { includeAll?: boolean }): Promise<Product[]>;
+  getProductsByIds(ids: string[], options?: { includeAll?: boolean; productCollection?: ProductCollection }): Promise<Product[]>;
   searchProducts(query: string, options?: { includeAll?: boolean }): Promise<Product[]>;
   getFeaturedProducts(limit?: number): Promise<Product[]>;
   getBestSellingProducts(limit?: number): Promise<Product[]>;
