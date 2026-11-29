@@ -116,7 +116,7 @@ router.post("/reviews", async (req, res, next) => {
     const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
     const comment = typeof req.body?.comment === "string" ? req.body.comment.trim() : "";
 
-    if (!/^SAR-\\d{6}$/.test(orderNumber) || !productId || productId.length > 191) {
+    if (!/^SAR-\d{6}$/.test(orderNumber) || !productId || productId.length > 191) {
       return res.status(400).json({ error: "Choose a valid delivered order and product." });
     }
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
@@ -182,7 +182,7 @@ router.get("/orders/:orderNumber/timeline", async (req, res, next) => {
     const customer = await requireCustomer(req, res);
     if (!customer) return;
     const orderNumber = String(req.params.orderNumber || "").trim().toUpperCase();
-    if (!/^SAR-\\d{6}$/.test(orderNumber)) return res.status(400).json({ error: "Invalid order number." });
+    if (!/^SAR-\d{6}$/.test(orderNumber)) return res.status(400).json({ error: "Invalid order number." });
     const [orders] = await pool.execute(
       "SELECT id, order_status, shipped_at, delivered_at, estimated_delivery, courier_name, tracking_number, tracking_url FROM orders WHERE order_number = ? AND customer_id = ? LIMIT 1",
       [orderNumber, customer.id]
