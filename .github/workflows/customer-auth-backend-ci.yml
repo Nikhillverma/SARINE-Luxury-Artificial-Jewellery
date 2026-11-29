@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - fix/order-timestamps
+      - feature/customer-account-centre
     paths:
       - "hostinger-api/**"
       - ".github/workflows/customer-auth-backend-ci.yml"
