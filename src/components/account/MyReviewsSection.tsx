@@ -47,7 +47,7 @@ export const MyReviewsSection: React.FC<MyReviewsSectionProps> = ({ orders }) =>
 
   const eligibleItems = useMemo(() => orders
     .filter(order => order.orderStatus === "delivered" && Boolean(order.deliveredAt))
-    .flatMap(order => order.lines.map(line => ({
+    .flatMap(order => order.lines.filter(line => Boolean(line.productId)).map(line => ({
       order,
       line,
       key: `${order.id}:${line.productId}`
