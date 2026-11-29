@@ -230,7 +230,7 @@ router.get("/orders", async (req, res, next) => {
     if (!customer) return res.status(401).json({ error: "Please sign in again." });
     const [rows] = await pool.execute(
       `SELECT id, order_number, customer_name, customer_email, customer_phone,
-              shipping_address, subtotal, shipping_fee, total, payment_method,
+              shipping_address, subtotal, discount_amount, coupon_code, shipping_fee, total, payment_method,
               payment_status, order_status, courier_name, tracking_number,
               tracking_url, shipped_at, delivered_at, cancelled_at,
               cancellation_reason, refund_needed, refund_amount, return_status,
@@ -297,6 +297,8 @@ router.get("/orders", async (req, res, next) => {
         },
         lines: itemsByOrder[row.id] || [],
         subtotal: Number(row.subtotal) || 0,
+        discountAmount: Number(row.discount_amount) || 0,
+        couponCode: row.coupon_code || undefined,
         shippingFee: Number(row.shipping_fee) || 0,
         total: Number(row.total) || 0,
         paymentMethod: row.payment_method || "online",
