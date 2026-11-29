@@ -18,7 +18,7 @@ import customerOtpAuthRouter from "./customerOtpAuth.js";
 import customerGoogleAuthRouter from "./customerGoogleAuth.js";
 import adminDatabaseAuditRouter from "./adminDatabaseAudit.js";
 import adminDatabaseBackupRouter, { scheduledBackupRouter } from "./databaseBackupRoutes.js";
-import { initializeBackupSystem } from "./databaseBackups.js";
+import { createDatabaseBackup, initializeBackupSystem } from "./databaseBackups.js";
 import adminOrdersRouter from "./adminOrders.js";
 import adminReturnsRouter from "./adminReturns.js";
 import adminRefundsRouter from "./adminRefunds.js";
@@ -507,6 +507,12 @@ app.use((error, _req, res, _next) => {
 });
 
 async function startServer() {
+  // Always take and verify a private pre-migration snapshot before any startup schema/data migration.
+  // Fail closed: if the backup cannot be created and verified, no migration is allowed to run.
+  await initializeBackupSystem();
+  const preMigrationBackup = await createDatabaseBackup("pre-migration");
+  console.log("[SARINE backup] Verified pre-migration backup:", preMigrationBackup.filename);
+
   // Finish the one-time pre-launch order classification before accepting requests.
   await markExistingOrdersAsPrelaunchTests();
   const migrationConnection = await pool.getConnection();
@@ -519,12 +525,6 @@ async function startServer() {
   await ensureOrderStatusSchema();
   await ensureContactInquiriesSchema();
   await ensureAdminActivitySchema();
-  try {
-    await initializeBackupSystem();
-    console.log("[SARINE backup] Private backup storage initialized.");
-  } catch (backupError) {
-    console.error("[SARINE backup] Initialization failed; backup jobs will fail closed:", backupError.message);
-  }
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`SARINE Hostinger API listening on port ${PORT}`);
   });
