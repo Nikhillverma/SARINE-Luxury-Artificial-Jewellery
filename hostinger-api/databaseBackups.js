@@ -25,7 +25,11 @@ const sqlValue = (value) => {
 export async function initializeBackupSystem() {
   await fs.mkdir(BACKUP_DIR, { recursive: true, mode: 0o700 });
   await fs.chmod(BACKUP_DIR, 0o700);
+  let cronToken = null;
+  try { cronToken = JSON.parse(await fs.readFile(CONFIG_FILE, "utf8")).cronToken || null; } catch {}
+  if (!cronToken) cronToken = crypto.randomBytes(32).toString("hex");
   const config = {
+    cronToken,
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT || 3306),
     database: process.env.DB_NAME,
@@ -103,6 +107,16 @@ async function buildSqlDump(connection, database) {
 
   chunks.push("SET FOREIGN_KEY_CHECKS=1;", "-- End of SARINE backup");
   return chunks.join("\n") + "\n";
+}
+
+export async function createScheduledDatabaseBackup(token) {
+  const config = await loadConfig();
+  const supplied = Buffer.from(String(token || ""));
+  const expected = Buffer.from(String(config.cronToken || ""));
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
+    throw new Error("Scheduled backup authentication failed.");
+  }
+  return createDatabaseBackup("daily");
 }
 
 export async function createDatabaseBackup(type = "pre-migration") {
