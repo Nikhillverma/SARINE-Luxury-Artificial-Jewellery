@@ -57,7 +57,7 @@ async function ensureSupportSchema() {
 }
 
 function ticketNumber() {
-  return `SAR-SUP-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+  return `SAR-SUP-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
 }
 function mapTicket(row) {
   return {
