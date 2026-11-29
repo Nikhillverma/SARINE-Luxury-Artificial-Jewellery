@@ -17,7 +17,7 @@ import { customerSupportRouter, adminSupportRouter } from "./customerSupport.js"
 import customerOtpAuthRouter from "./customerOtpAuth.js";
 import customerGoogleAuthRouter from "./customerGoogleAuth.js";
 import adminDatabaseAuditRouter from "./adminDatabaseAudit.js";
-import adminDatabaseBackupRouter from "./databaseBackupRoutes.js";
+import adminDatabaseBackupRouter, { scheduledBackupRouter } from "./databaseBackupRoutes.js";
 import { initializeBackupSystem } from "./databaseBackups.js";
 import adminOrdersRouter from "./adminOrders.js";
 import adminReturnsRouter from "./adminReturns.js";
@@ -441,6 +441,7 @@ app.use("/api/admin/activity", adminActivityRouter);
 app.use("/api/admin/customer-auth", adminCustomerAuthRouter);
 app.use("/api/admin/database-audit", adminDatabaseAuditRouter);
 app.use("/api/admin/database-backups", adminDatabaseBackupRouter);
+app.use("/api/internal/database-backups", scheduledBackupRouter);
 
 // Hostinger admin dashboard, category and product management
 app.use("/api/admin/dashboard", adminDashboardRouter);
