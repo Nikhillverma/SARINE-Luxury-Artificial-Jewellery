@@ -39,6 +39,7 @@ import { RewardsEarnSection } from '../components/account/RewardsEarnSection';
 import { RewardsRedeemSection } from '../components/account/RewardsRedeemSection';
 import { VoucherWalletSection } from '../components/account/VoucherWalletSection';
 import { MyReviewsSection } from '../components/account/MyReviewsSection';
+import { NotificationsSection } from '../components/account/NotificationsSection';
 import { FaqsSection } from '../components/account/FaqsSection';
 import { PrivacySection } from '../components/account/PrivacySection';
 import { AddressesSection } from '../components/account/AddressesSection';
@@ -81,7 +82,7 @@ export const AccountPage: React.FC = () => {
   const [activeSection, setActiveSection] = useState<AccountSection>(() => {
     const rawSection = searchParams.get('section');
     if (rawSection === 'returns') return 'orders';
-    if (rawSection === 'notifications' || rawSection === 'security') return 'profile';
+    if (rawSection === 'security') return 'profile';
     const validSections: AccountSection[] = [
       'orders',
       'plan-of-purchase',
@@ -89,6 +90,7 @@ export const AccountPage: React.FC = () => {
       'wallet',
       'vouchers',
       'reviews',
+      'notifications',
       'addresses',
       'support',
       'how-to-earn',
@@ -1071,6 +1073,7 @@ export const AccountPage: React.FC = () => {
             {/* Personal vouchers assigned to this authenticated customer */}
             {activeSection === 'vouchers' && <VoucherWalletSection />}
             {activeSection === 'reviews' && <MyReviewsSection orders={orders} />}
+            {activeSection === 'notifications' && <NotificationsSection />}
 
             {/* ===============================================================
                 5. DELIVERY ADDRESSES (Persistent CRUD per UID)
