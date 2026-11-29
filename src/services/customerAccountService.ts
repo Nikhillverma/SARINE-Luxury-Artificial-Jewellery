@@ -1,0 +1,69 @@
+import type { Product } from "../types/product";
+
+const API_BASE = (
+  import.meta.env.VITE_HOSTINGER_API_BASE_URL ||
+  (import.meta.env.DEV ? "/api" : "https://lavender-goldfish-844589.hostingersite.com/api")
+).replace(/\\/+$/, "");
+
+async function accountRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE}/customer/account/${path}`, {
+    ...options,
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...options.headers }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof data.error === "string" ? data.error : "Customer account request failed.");
+  }
+  return data as T;
+}
+
+export const customerAccountService = {
+  async getWishlist(): Promise<string[]> {
+    const result = await accountRequest<{ productIds: string[] }>("wishlist");
+    return Array.isArray(result.productIds) ? result.productIds : [];
+  },
+  async addWishlistItem(productId: string): Promise<void> {
+    await accountRequest("wishlist/" + encodeURIComponent(productId), { method: "POST" });
+  },
+  async removeWishlistItem(productId: string): Promise<void> {
+    await accountRequest("wishlist/" + encodeURIComponent(productId), { method: "DELETE" });
+  },
+  async syncWishlist(localProductIds: string[]): Promise<string[]> {
+    for (const productId of [...new Set(localProductIds)]) {
+      await this.addWishlistItem(productId);
+    }
+    return this.getWishlist();
+  },
+  async getOrderTimeline(orderNumber: string) {
+    return accountRequest<{
+      orderNumber: string;
+      currentStatus: string;
+      courier: string | null;
+      trackingNumber: string | null;
+      trackingUrl: string | null;
+      shippedAt: string | null;
+      deliveredAt: string | null;
+      estimatedDelivery: string | null;
+      timeline: Array<{ previousStatus: string | null; status: string; note: string | null; createdAt: string | null }>;
+    }>(`orders/${encodeURIComponent(orderNumber)}/timeline`);
+  },
+  async getReviews() {
+    return accountRequest<{ reviews: Array<Record<string, unknown>> }>("reviews");
+  },
+  async submitReview(input: { orderNumber: string; productId: string; rating: number; title: string; comment: string }) {
+    return accountRequest("reviews", { method: "POST", body: JSON.stringify(input) });
+  },
+  async getRewards() {
+    return accountRequest<{ balancePoints: number; lifetimeEarned: number; lifetimeRedeemed: number; programmeActive: boolean; transactions: Array<Record<string, unknown>> }>("rewards");
+  },
+  async getVouchers() {
+    return accountRequest<{ vouchers: Array<Record<string, unknown>> }>("vouchers");
+  },
+  async getNotifications() {
+    return accountRequest<{ unreadCount: number; notifications: Array<Record<string, unknown>> }>("notifications");
+  },
+  async markNotificationRead(id: string) {
+    return accountRequest(`notifications/${encodeURIComponent(id)}/read`, { method: "PATCH" });
+  }
+};
