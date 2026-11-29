@@ -44,6 +44,7 @@ const AdminProductPreviewPage = lazy(() => import('./pages/admin/AdminProductPre
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage').then((module) => ({ default: module.AdminCategoriesPage })));
 const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage').then((module) => ({ default: module.AdminOrdersPage })));
 const AdminCustomersPage = lazy(() => import('./pages/admin/AdminCustomersPage').then((module) => ({ default: module.AdminCustomersPage })));
+const AdminCustomerAccountRequestsPage = lazy(() => import('./pages/admin/AdminCustomerAccountRequestsPage').then((module) => ({ default: module.AdminCustomerAccountRequestsPage })));
 const AdminReturnsPage = lazy(() => import('./pages/admin/AdminReturnsPage').then((module) => ({ default: module.AdminReturnsPage })));
 const AdminSupportPage = lazy(() => import('./pages/admin/AdminSupportPage').then((module) => ({ default: module.AdminSupportPage })));
 const AdminContactInquiriesPage = lazy(() => import('./pages/admin/AdminContactInquiriesPage').then((module) => ({ default: module.AdminContactInquiriesPage })));
@@ -185,6 +186,7 @@ function MainAppShell() {
           <Route path="/admin/orders" element={<AdminOrdersPage />} />
           <Route path="/admin/inventory" element={<AdminInventoryPage />} />
           <Route path="/admin/customers" element={<AdminCustomersPage />} />
+          <Route path="/admin/customer-account-requests" element={<AdminCustomerAccountRequestsPage />} />
           <Route path="/admin/returns" element={<AdminReturnsPage />} />
           <Route path="/admin/support" element={<AdminSupportPage />} />
           <Route path="/admin/contact-inquiries" element={<AdminContactInquiriesPage />} />
