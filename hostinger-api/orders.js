@@ -476,7 +476,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         subtotal: calculatedSubtotal,
         shippingFee,
         discountAmount,
-        couponCode: coupon?.code || null,
+        couponCode: coupon?.code || personalVoucher?.code || null,
         promotion: appliedCampaign ? { id: appliedCampaign.id, name: appliedCampaign.name || appliedCampaign.title, discountPercent: Number(appliedCampaign.storewideDiscountPercent), discountAmount } : null,
         total
       });
@@ -493,7 +493,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         subtotal: calculatedSubtotal,
         shippingFee,
         total,
-        couponCode: coupon?.code || null,
+        couponCode: coupon?.code || personalVoucher?.code || null,
         discountAmount,
         publicTokenHash
       });
@@ -588,7 +588,7 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         subtotal: calculatedSubtotal,
         shippingFee,
         discountAmount,
-        couponCode: coupon?.code || null,
+        couponCode: coupon?.code || personalVoucher?.code || null,
         promotion: appliedCampaign ? { id: appliedCampaign.id, name: appliedCampaign.name || appliedCampaign.title, discountPercent: Number(appliedCampaign.storewideDiscountPercent), discountAmount } : null,
         total
       });
