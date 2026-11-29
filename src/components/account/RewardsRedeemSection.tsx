@@ -29,7 +29,7 @@ export const RewardsRedeemSection: React.FC = () => (
     </div>
     <p className="text-xs text-[#6F6475] flex items-start gap-2">
       <Info size={14} className="text-[#563568] shrink-0 mt-0.5" />
-      Checkout will validate every voucher and reward on the server. Browser-side balances or discount amounts will never be trusted.
+      When personal voucher and points redemption are enabled, checkout will validate them on the server. Browser-side balances or discount amounts will never be trusted.
     </p>
   </div>
 );
