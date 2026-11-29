@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, LockKeyhole, ShieldCheck } from "lucide-react";
 import { customerAuthService } from "../../services/customerAuthService";
+import { CustomerAddressBook } from "./CustomerAddressBook";
 import type { CustomerIdentity } from "../../types/customer";
 
 interface Props {
@@ -64,6 +65,7 @@ export const CustomerProfileSection: React.FC<Props> = ({ customer, onUpdated })
   };
 
   return (
+    <>
     <section className="min-w-0 rounded-2xl border border-[#EEE5F1] bg-white p-5 sm:p-7">
       <div className="mb-6">
         <p className="text-[10px] uppercase tracking-[0.2em] text-[color:var(--muted)]">Personal information</p>
@@ -124,5 +126,7 @@ export const CustomerProfileSection: React.FC<Props> = ({ customer, onUpdated })
         <p className="mt-4 text-[11px] text-[color:var(--muted)]">Current verified number: {customer.phone ? `+91 ${customer.phone}` : "Not added"}</p>
       </div>
     </section>
+    <CustomerAddressBook />
+    </>
   );
 };
