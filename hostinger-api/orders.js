@@ -19,6 +19,7 @@ import { matchesOrderRazorpayId } from "./paymentValidation.js";
 import { ensurePaymentEventLogTable } from "./paymentEventPolicy.js";
 import { ensureMarketingSchema, lockAndValidateCoupon, reserveCouponRedemption, confirmCouponRedemption, releaseCouponRedemptionForCancelledOrder } from "./marketingPolicy.js";
 import { settleCapturedPayment } from "./paymentSettlement.js";
+import { createCustomerOrderNotification } from "./customerNotificationPolicy.js";
 
 function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -444,6 +445,13 @@ router.post("/create", checkoutLimiter, async (req, res, next) => {
         [orderNumber]
       );
       await reserveCouponRedemption(connection, coupon, orderNumber, customerEmail, discountAmount, "redeemed");
+      await createCustomerOrderNotification(connection, {
+        customerId,
+        orderNumber,
+        event: "placed",
+        title: "Your SARINE order is confirmed",
+        message: `Your cash-on-delivery order ${orderNumber} has been placed successfully.`
+      });
 
       await connection.commit();
       connection.release();
