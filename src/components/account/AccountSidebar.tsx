@@ -11,7 +11,6 @@ type Props = {
 };
 
 const primaryLinks = [
-  { label: "Overview", href: "#account-page-overview", icon: LayoutDashboard },
   { label: "My Orders", href: "#account-page-orders", icon: ShoppingBag },
   { label: "Saved Addresses", href: "#account-page-addresses", icon: MapPin },
   { label: "My Wishlist", href: "#account-page-wishlist", icon: Heart },
@@ -51,6 +50,9 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
       <div className="mt-5 border-t border-[#E5D9EA] pt-4">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My SARINE</p>
         <div className="mt-3 flex items-center justify-between text-sm"><span className="text-[#806F88]">Orders</span><strong className="text-[#563568]">{orderCount}</strong></div>
+        <nav aria-label="My SARINE navigation" className="mt-3">
+          <a href="#account-page-overview" onClick={close} className={linkClass}><LayoutDashboard size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">Overview</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>
+        </nav>
       </div>
       {children}
       <div className="mt-5 border-t border-[#E5D9EA] pt-4">
