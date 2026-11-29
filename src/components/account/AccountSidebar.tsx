@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShoppingBag, Star, Ticket, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShoppingBag, Star, Ticket, X, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import type { CustomerIdentity } from "../../types/customer";
 
 type Props = {
@@ -25,6 +25,8 @@ const benefitLinks = [
 const assistanceLinks = [
   { label: "Notifications", href: "#account-page-notifications", icon: Bell },
   { label: "My Support", href: "#account-page-support", icon: Headset },
+  { label: "Login & Security", href: "#account-page-security", icon: ShieldCheck },
+  { label: "Communication Preferences", href: "#account-page-preferences", icon: SlidersHorizontal },
 ];
 
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
