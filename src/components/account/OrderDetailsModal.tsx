@@ -6,7 +6,6 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Order, OrderStatus } from '../../types/order';
 import { customerAccountService } from '../../services/customerAccountService';
 import { formatInr } from '../../utils/currency';
@@ -406,13 +405,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 </button>
               )}
 
-              <Link
-                to={`/track-order?orderNumber=${order.orderNumber}`}
-                className="px-3.5 py-2 border border-[#E7DCEB] hover:border-[#563568] text-[#563568] rounded-xs text-xs font-medium transition-colors flex items-center gap-1.5 shadow-2xs"
-              >
-                <Truck size={13} />
-                <span>Track Order</span>
-              </Link>
+
             </div>
 
             {/* Right Contextual Actions */}
