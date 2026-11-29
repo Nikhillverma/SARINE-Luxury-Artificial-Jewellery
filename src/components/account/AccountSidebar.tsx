@@ -14,14 +14,14 @@ const primaryLinks = [
   { label: "Overview", href: "#account-top", icon: LayoutDashboard },
   { label: "My Orders", href: "#orders", icon: ShoppingBag },
   { label: "Saved Addresses", href: "#addresses", icon: MapPin },
-  { label: "My Wishlist", href: "#account-centre", icon: Heart },
-  { label: "Order Tracking", href: "#account-centre", icon: PackageSearch },
-  { label: "My Reviews", href: "#account-centre", icon: Star },
+  { label: "My Wishlist", href: "#account-tab-wishlist", icon: Heart },
+  { label: "Order Tracking", href: "#account-tab-tracking", icon: PackageSearch },
+  { label: "My Reviews", href: "#account-tab-reviews", icon: Star },
 ];
 const benefitLinks = [
-  { label: "Rewards & Referrals", href: "#account-centre", icon: Gift },
-  { label: "My Vouchers", href: "#account-centre", icon: Ticket },
-  { label: "Notifications", href: "#account-centre", icon: Bell },
+  { label: "Rewards & Referrals", href: "#account-tab-rewards", icon: Gift },
+  { label: "My Vouchers", href: "#account-tab-vouchers", icon: Ticket },
+  { label: "Notifications", href: "#account-tab-notifications", icon: Bell },
 ];
 
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
