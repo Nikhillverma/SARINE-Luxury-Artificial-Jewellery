@@ -20,7 +20,8 @@ const primaryLinks = [
 ];
 const profileLinks = [
   { label: "My Profile", href: "#account-page-profile", icon: UserRound },
-];\nconst benefitLinks = [
+];
+const benefitLinks = [
   { label: "Rewards & Referrals", href: "#account-page-rewards", icon: Gift },
   { label: "My Vouchers", href: "#account-page-vouchers", icon: Ticket },
 ];
@@ -61,6 +62,12 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
         </nav>
       </div>
       {children}
+      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Account</p>
+        <nav aria-label="Profile navigation" className="space-y-1">
+          {profileLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+        </nav>
+      </div>
       <div className="mt-5 border-t border-[#E5D9EA] pt-4">
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Shopping</p>
         <nav aria-label="Account navigation" className="space-y-1">
