@@ -16,6 +16,24 @@ export interface CustomerNotificationRecord {
   id: string; type: string; title: string; message: string; actionUrl: string | null;
   readAt: string | null; createdAt: string | null;
 }
+
+export interface CustomerProductAlert {
+  id: string; productId: string; type: "back_in_stock" | "price_drop";
+  productName: string; productSlug: string | null; image: string | null;
+  baselinePrice: number | null; currentPrice: number; currentStock: number;
+  isAvailable: boolean; isTriggered: boolean; createdAt: string;
+}
+
+async function productFeatureRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE}/customer/product-features/${path}`, {
+    ...options, credentials: "include",
+    headers: { "Content-Type": "application/json", ...options.headers }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Customer product request failed.");
+  return data as T;
+}
+
 export interface CustomerVoucherRecord {
   id: string; source: string; code: string; discountType: "percentage" | "fixed";
   discountValue: number; minimumOrder: number; maximumDiscount: number | null;
@@ -34,6 +52,23 @@ async function accountRequest<T>(path: string, options: RequestInit = {}): Promi
 }
 
 export const customerAccountService = {
+  async getRecentlyViewed(): Promise<string[]> {
+    const result = await productFeatureRequest<{ productIds: string[] }>("recently-viewed");
+    return Array.isArray(result.productIds) ? result.productIds : [];
+  },
+  async recordRecentlyViewed(productId: string): Promise<void> {
+    await productFeatureRequest("recently-viewed/" + encodeURIComponent(productId), { method: "POST" });
+  },
+  async getProductAlerts(): Promise<CustomerProductAlert[]> {
+    const result = await productFeatureRequest<{ alerts: CustomerProductAlert[] }>("product-alerts");
+    return result.alerts || [];
+  },
+  async createProductAlert(productId: string, type: "back_in_stock" | "price_drop"): Promise<void> {
+    await productFeatureRequest("product-alerts", { method: "POST", body: JSON.stringify({ productId, type }) });
+  },
+  async removeProductAlert(id: string): Promise<void> {
+    await productFeatureRequest("product-alerts/" + encodeURIComponent(id), { method: "DELETE" });
+  },
   async getCommunicationPreferences(): Promise<CustomerCommunicationPreferences> {
     const result = await accountRequest<{ preferences: CustomerCommunicationPreferences }>("preferences");
     return result.preferences;

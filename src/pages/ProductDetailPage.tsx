@@ -17,6 +17,7 @@ import { hostingerStorefrontService } from '../services/hostinger/hostingerStore
 import { useCart } from '../context/CartContext';
 import { useCheckoutConfig } from '../hooks/useCheckoutConfig';
 import { useWishlist } from '../context/WishlistContext';
+import { customerAccountService } from '../services/customerAccountService';
 import {
   ArrowLeft,
   ShoppingBag,
@@ -70,6 +71,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
   const [loading, setLoading] = useState<boolean>(true);
   const [addedToast, setAddedToast] = useState<boolean>(false);
   const [shareToast, setShareToast] = useState<boolean>(false);
+  const [productAlertBusy, setProductAlertBusy] = useState(false);
+  const [productAlertNotice, setProductAlertNotice] = useState('');
 
   useEffect(() => {
     if (!product) return;
@@ -162,6 +165,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
         } catch {
           // Ignore unavailable browser storage.
         }
+        void customerAccountService.recordRecentlyViewed(found.id).catch(() => {});
 
         // Load non-critical product extras concurrently after the main product
         // is already renderable. A slow reviews/recommendations endpoint can no
@@ -247,6 +251,18 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
     addItem(product, quantity, selectedVariant);
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 3000);
+  };
+
+  const handleProductAlert = async (type: "back_in_stock" | "price_drop") => {
+    if (!product) return;
+    setProductAlertBusy(true);
+    setProductAlertNotice("");
+    try {
+      await customerAccountService.createProductAlert(product.id, type);
+      setProductAlertNotice(type === "back_in_stock" ? "You’re subscribed. We’ll show the alert in My Account when this piece is back in stock." : "You’re subscribed. We’ll show the alert in My Account when this piece’s price drops.");
+    } catch (error) {
+      setProductAlertNotice(error instanceof Error ? error.message : "Unable to save this alert. Please sign in and try again.");
+    } finally { setProductAlertBusy(false); }
   };
 
   const handleBuyNow = () => {
@@ -628,6 +644,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
                     className={wishlisted ? 'fill-[var(--white)] text-[color:var(--white)]' : 'text-[color:var(--plum)]'}
                   />
                 </button>
+              </div>
+
+              <div className="mt-3 space-y-2">
+                {product.stock <= 0 && <button type="button" disabled={productAlertBusy} onClick={() => void handleProductAlert("back_in_stock")} className="w-full min-h-11 border border-[#DCCCE5] bg-white px-4 text-xs font-medium text-[#563568] hover:bg-[#F7F0FA] disabled:opacity-50">{productAlertBusy ? "Saving…" : "Notify Me When Back in Stock"}</button>}
+                <button type="button" disabled={productAlertBusy} onClick={() => void handleProductAlert("price_drop")} className="w-full min-h-11 border border-[#DCCCE5] bg-white px-4 text-xs font-medium text-[#563568] hover:bg-[#F7F0FA] disabled:opacity-50">{productAlertBusy ? "Saving…" : "Alert Me When Price Drops"}</button>
+                {productAlertNotice && <p role="status" className="text-xs text-[#563568]">{productAlertNotice}</p>}
               </div>
 
               {inStock && (
