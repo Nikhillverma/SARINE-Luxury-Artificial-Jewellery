@@ -31,6 +31,7 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminProductsPage } from './pages/admin/AdminProductsPage';
 import { AdminReviewsPage } from './pages/admin/AdminReviewsPage';
+import { AdminCustomerVouchersPage } from './pages/admin/AdminCustomerVouchersPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminInventoryPage } from './pages/admin/AdminInventoryPage';
 import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
@@ -98,6 +99,7 @@ function MainAppShell() {
           <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/admin/products" element={<AdminProductsPage />} />
           <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+          <Route path="/admin/customer-vouchers" element={<AdminCustomerVouchersPage />} />
           <Route path="/admin/orders" element={<AdminOrdersPage />} />
           <Route path="/admin/inventory" element={<AdminInventoryPage />} />
           <Route path="/admin/customers" element={<AdminCustomersPage />} />
