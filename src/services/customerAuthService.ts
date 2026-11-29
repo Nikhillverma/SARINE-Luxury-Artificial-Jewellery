@@ -104,6 +104,9 @@ export const customerAuthService = {
   async requestReturn(orderNumber: string, requestType: "return" | "exchange", reason: string, notes: string): Promise<{ success: boolean; requestId: number; message: string }> {
     return request("returns", { method: "POST", body: JSON.stringify({ orderNumber, requestType, reason, notes }) });
   },
+  async getReturns(): Promise<{ returns: Array<{ id: number; orderNumber: string; requestType: "return" | "exchange"; reason: string; notes: string; status: string; resolutionNotes: string; orderStatus: string; deliveredAt: string | null; createdAt: string | null; updatedAt: string | null }> }> {
+    return request("returns");
+  },
   async getMethods(): Promise<{ email: { enabled: boolean; provider: string; reason: string | null }; phone: { enabled: boolean; provider: string; reason: string | null }; google: { enabled: boolean } }> {
     return request("methods");
   },
