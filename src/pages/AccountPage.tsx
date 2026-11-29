@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Package, RefreshCw, Shi
 import { CustomerAuthPanel } from "../components/CustomerAuthPanel";
 import { CustomerIdentityLink } from "../components/account/CustomerIdentityLink";
 import { CustomerAddressBook } from "../components/account/CustomerAddressBook";
+import { CustomerAccountCentrePanel } from "../components/account/CustomerAccountCentrePanel";
 import { customerAuthService, type CustomerAccountOrder } from "../services/customerAuthService";
 import type { CustomerIdentity } from "../types/customer";
 import { formatInr } from "../utils/currency";
@@ -205,7 +206,7 @@ export const AccountPage: React.FC = () => {
                 </div>
               )}
             </section>
-            <div className="lg:col-start-2"><CustomerAddressBook /></div>
+            <div className="lg:col-start-2 space-y-6"><CustomerAddressBook />{customer && <CustomerAccountCentrePanel customer={customer} orders={orders} />}</div>
           </div>
         ) : (
           <section className="max-w-xl mx-auto bg-white border border-[var(--border)] shadow-sm p-6 sm:p-10">
