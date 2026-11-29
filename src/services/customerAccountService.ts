@@ -84,6 +84,19 @@ export const customerAccountService = {
       timeline: Array<{ previousStatus: string | null; status: string; note: string | null; createdAt: string | null }>;
     }>(`orders/${encodeURIComponent(orderNumber)}/timeline`);
   },
+  async getReferrals() {
+    return accountRequest<{
+      referralCode: string;
+      referrals: Array<{ status: string; attributedAt: string | null; qualifiedAt: string | null; rewardedAt: string | null }>;
+      rewardsEnabled: boolean;
+    }>("referrals");
+  },
+  async applyReferralCode(referralCode: string) {
+    return accountRequest<{ success: boolean; message: string }>("referrals/attribute", {
+      method: "POST",
+      body: JSON.stringify({ referralCode })
+    });
+  },
   async getReviews() {
     return accountRequest<{ reviews: CustomerReviewRecord[] }>("reviews");
   },
