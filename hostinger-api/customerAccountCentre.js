@@ -273,6 +273,116 @@ router.get("/vouchers", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+// Each customer receives one stable referral code. Reward settlement remains
+// disabled until the programme's financial rules and return window are approved.
+router.get("/referrals", async (req, res, next) => {
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    let [codes] = await pool.execute(
+      "SELECT referral_code FROM customer_referral_codes WHERE customer_id = ? LIMIT 1",
+      [customer.id]
+    );
+    if (!codes.length) {
+      for (let attempt = 0; attempt < 3 && !codes.length; attempt += 1) {
+        const code = `SARINE-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+        try {
+          await pool.execute(
+            "INSERT INTO customer_referral_codes (customer_id, referral_code) VALUES (?, ?)",
+            [customer.id, code]
+          );
+        } catch (error) {
+          if (error.code !== "ER_DUP_ENTRY") throw error;
+        }
+        [codes] = await pool.execute(
+          "SELECT referral_code FROM customer_referral_codes WHERE customer_id = ? LIMIT 1",
+          [customer.id]
+        );
+      }
+    }
+    if (!codes.length) throw new Error("Unable to create a referral code. Please try again.");
+    const [rows] = await pool.execute(
+      `SELECT status, attributed_at, qualified_at, rewarded_at
+       FROM customer_referrals
+       WHERE referrer_customer_id = ?
+       ORDER BY created_at DESC LIMIT 100`,
+      [customer.id]
+    );
+    return res.json({
+      referralCode: codes[0].referral_code,
+      referrals: rows.map(row => ({
+        status: row.status,
+        attributedAt: parseDate(row.attributed_at),
+        qualifiedAt: parseDate(row.qualified_at),
+        rewardedAt: parseDate(row.rewarded_at)
+      })),
+      rewardsEnabled: false
+    });
+  } catch (error) { return next(error); }
+});
+
+router.post("/referrals/attribute", async (req, res, next) => {
+  let connection;
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const referralCode = String(req.body?.referralCode || "").trim().toUpperCase();
+    if (!/^SARINE-[A-F0-9]{8}$/.test(referralCode)) {
+      return res.status(400).json({ error: "Enter a valid SARINE referral code." });
+    }
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    const [referrers] = await connection.execute(
+      `SELECT c.id, c.email_normalized, c.phone_normalized
+       FROM customer_referral_codes rc
+       INNER JOIN customers c ON c.id = rc.customer_id AND c.status = 'active'
+       WHERE rc.referral_code = ? LIMIT 1 FOR UPDATE`,
+      [referralCode]
+    );
+    if (!referrers.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: "Referral code not found." });
+    }
+    const referrer = referrers[0];
+    const [selfRows] = await connection.execute(
+      "SELECT email_normalized, phone_normalized FROM customers WHERE id = ? LIMIT 1",
+      [customer.id]
+    );
+    const sameEmail = selfRows[0]?.email_normalized && referrer.email_normalized &&
+      String(selfRows[0].email_normalized).toLowerCase() === String(referrer.email_normalized).toLowerCase();
+    const samePhone = selfRows[0]?.phone_normalized && referrer.phone_normalized &&
+      String(selfRows[0].phone_normalized) === String(referrer.phone_normalized);
+    if (referrer.id === customer.id || sameEmail || samePhone) {
+      await connection.rollback();
+      return res.status(400).json({ error: "You cannot apply your own referral code." });
+    }
+    const [existingReferral] = await connection.execute(
+      "SELECT id FROM customer_referrals WHERE referred_customer_id = ? LIMIT 1",
+      [customer.id]
+    );
+    const [existingOrders] = await connection.execute(
+      "SELECT id FROM orders WHERE customer_id = ? LIMIT 1",
+      [customer.id]
+    );
+    if (existingReferral.length || existingOrders.length) {
+      await connection.rollback();
+      return res.status(409).json({ error: "A referral code can only be applied before your first order and only once." });
+    }
+    await connection.execute(
+      `INSERT INTO customer_referrals
+       (id, referrer_customer_id, referred_customer_id, referral_code, status)
+       VALUES (?, ?, ?, ?, 'pending')`,
+      [crypto.randomUUID(), referrer.id, customer.id, referralCode]
+    );
+    await connection.commit();
+    return res.status(201).json({ success: true, message: "Referral code linked to your account. Reward eligibility will be confirmed under the published programme rules." });
+  } catch (error) {
+    if (connection) await connection.rollback().catch(() => {});
+    if (error.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "A referral code has already been applied to this account." });
+    return next(error);
+  } finally { connection?.release(); }
+});
+
 router.get("/notifications", async (req, res, next) => {
   try {
     const customer = await requireCustomer(req, res);
