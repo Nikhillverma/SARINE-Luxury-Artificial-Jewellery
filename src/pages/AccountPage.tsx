@@ -113,7 +113,7 @@ export const AccountPage: React.FC = () => {
   if (loading) return <main className="min-h-[60vh] flex items-center justify-center bg-[var(--tint)] text-[var(--plum)]">Loading your SARINE account…</main>;
 
   return (
-    <main className="min-h-screen bg-[#FBF8FC] text-[var(--heading)] font-sans py-7 sm:py-10">
+    <main id="account-top" className="min-h-screen bg-[#FBF8FC] text-[var(--heading)] font-sans py-7 sm:py-10">
       <div className="site-container max-w-6xl">
         <div className="max-w-6xl mx-auto text-left mb-7 px-1">
           <span className="block text-[10px] uppercase tracking-[0.25em] text-[color:var(--body)] font-medium mb-2">YOUR SARINE SPACE</span>
