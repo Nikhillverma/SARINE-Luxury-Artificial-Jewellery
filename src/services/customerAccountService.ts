@@ -148,7 +148,7 @@ export const customerAccountService = {
   async getRewards() {
     return accountRequest<{
       balancePoints: number; lifetimeEarned: number; lifetimeRedeemed: number;
-      programmeActive: boolean; transactions: Array<Record<string, unknown>>;
+      programmeActive: boolean; transactions: Array<{ type: string; points: number; balanceAfter: number; description: string; createdAt: string | null }>;
     }>("rewards");
   },
   async getVouchers() {
