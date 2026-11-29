@@ -276,6 +276,13 @@ interface NavItem {
       match: (p: string) => p.startsWith('/admin/support')
     },
     {
+      name: 'Account Deletion Requests',
+      group: 'Store Operations',
+      path: '/admin/customer-account-requests',
+      icon: UserCheck,
+      match: (p: string) => p.startsWith('/admin/customer-account-requests')
+    },
+    {
       name: 'Customer Enquiries',
       group: 'Store Operations',
       path: '/admin/contact-inquiries',
