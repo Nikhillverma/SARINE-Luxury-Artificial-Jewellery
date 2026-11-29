@@ -38,6 +38,7 @@ import { SupportSection } from '../components/account/SupportSection';
 import { RewardsEarnSection } from '../components/account/RewardsEarnSection';
 import { RewardsRedeemSection } from '../components/account/RewardsRedeemSection';
 import { VoucherWalletSection } from '../components/account/VoucherWalletSection';
+import { MyReviewsSection } from '../components/account/MyReviewsSection';
 import { FaqsSection } from '../components/account/FaqsSection';
 import { PrivacySection } from '../components/account/PrivacySection';
 import { AddressesSection } from '../components/account/AddressesSection';
@@ -87,6 +88,7 @@ export const AccountPage: React.FC = () => {
       'wishlist',
       'wallet',
       'vouchers',
+      'reviews',
       'addresses',
       'support',
       'how-to-earn',
@@ -1068,6 +1070,7 @@ export const AccountPage: React.FC = () => {
 
             {/* Personal vouchers assigned to this authenticated customer */}
             {activeSection === 'vouchers' && <VoucherWalletSection />}
+            {activeSection === 'reviews' && <MyReviewsSection orders={orders} />}
 
             {/* ===============================================================
                 5. DELIVERY ADDRESSES (Persistent CRUD per UID)
