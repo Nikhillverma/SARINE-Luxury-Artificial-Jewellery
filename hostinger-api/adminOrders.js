@@ -7,6 +7,7 @@ import { ensureInventoryTable, recordInventoryMovement } from "./inventoryLedger
 import { ensureProductVariantSchema, syncProductVariantStock, recordVariantInventoryMovement } from "./productVariantSchema.js";
 import { formatVariantLabel } from "./productVariantPolicy.js";
 import { ensureMarketingSchema, releaseCouponRedemptionForCancelledOrder } from "./marketingPolicy.js";
+import { createCustomerOrderNotification } from "./customerNotificationPolicy.js";
 
 const router = Router();
 
@@ -538,6 +539,11 @@ router.post("/update", async (req, res, next) => {
          VALUES (?, ?, 'shipped', ?, ?, UTC_TIMESTAMP(3))`,
         [order.id, order.order_status, courierName ? `Shipped via ${courierName}` : "Marked shipped", adminEmail]
       );
+      await createCustomerOrderNotification(connection, {
+        customerId: order.customer_id, orderNumber: order.order_number, event: "shipped",
+        title: "Your order has shipped",
+        message: `Your SARINE order ${order.order_number} has been dispatched. You can view tracking details in your account.`
+      });
 
       await connection.commit();
       connection.release();
@@ -645,6 +651,11 @@ router.post("/update", async (req, res, next) => {
         "INSERT INTO order_status_history (order_id, old_status, new_status, note, changed_by, created_at) VALUES (?, 'shipped', 'out_for_delivery', 'Courier marked parcel out for delivery', ?, UTC_TIMESTAMP(3))",
         [order.id, adminEmail]
       );
+      await createCustomerOrderNotification(connection, {
+        customerId: order.customer_id, orderNumber: order.order_number, event: "out_for_delivery",
+        title: "Your order is out for delivery",
+        message: `Your SARINE order ${order.order_number} is out for delivery today.`
+      });
       await connection.commit();
       connection.release();
       connection = null;
@@ -681,6 +692,11 @@ router.post("/update", async (req, res, next) => {
          VALUES (?, ?, 'delivered', ?, ?, UTC_TIMESTAMP(3))`,
         [order.id, order.order_status, order.payment_method === "cod" ? "Delivered and COD collected" : "Delivered to recipient", adminEmail]
       );
+      await createCustomerOrderNotification(connection, {
+        customerId: order.customer_id, orderNumber: order.order_number, event: "delivered",
+        title: "Your order has been delivered",
+        message: `Your SARINE order ${order.order_number} has been marked as delivered. You can now share a product review from your account.`
+      });
 
       await connection.commit();
       connection.release();
@@ -840,6 +856,11 @@ router.post("/update", async (req, res, next) => {
          VALUES (?, ?, 'cancelled', ?, ?, UTC_TIMESTAMP(3))`,
         [order.id, currentStatus, reason, adminEmail]
       );
+      await createCustomerOrderNotification(connection, {
+        customerId: order.customer_id, orderNumber: order.order_number, event: "cancelled",
+        title: "Your order was cancelled",
+        message: `Your SARINE order ${order.order_number} was cancelled. Please contact customer support if you need help.`
+      });
 
       await connection.commit();
       connection.release();
