@@ -51,6 +51,8 @@ export interface CustomerAccountOrder {
   shippingAddress: { fullName: string; phone: string; line1: string; line2?: string; city: string; state: string; pincode: string };
   lines: CustomerAccountOrderLine[];
   subtotal: number;
+  discountAmount?: number;
+  couponCode?: string;
   shippingFee: number;
   total: number;
   paymentMethod: string;
