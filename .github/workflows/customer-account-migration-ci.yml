@@ -74,7 +74,7 @@ jobs:
             WHERE table_schema = DATABASE()
               AND table_name = 'product_reviews'
               AND column_name = 'customer_id';
-          SELECT COUNT(*) FROM information_schema.statistics
+          SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics
             WHERE table_schema = DATABASE()
               AND table_name = 'product_reviews'
               AND index_name IN (
@@ -84,6 +84,7 @@ jobs:
           SQL
           test "$(sed -n '1p' migration-check.txt)" = "8"
           test "$(sed -n '2p' migration-check.txt)" = "1"
+          cat migration-check.txt
           test "$(sed -n '3p' migration-check.txt)" = "2"
       - name: Verify migration can be safely re-run
         env:
