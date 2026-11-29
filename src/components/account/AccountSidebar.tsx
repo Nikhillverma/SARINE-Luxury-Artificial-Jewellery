@@ -1,0 +1,81 @@
+import React, { useState } from "react";
+import { Bell, ChevronRight, Gift, Heart, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, ShoppingBag, Star, Ticket, X } from "lucide-react";
+import type { CustomerIdentity } from "../../types/customer";
+
+type Props = {
+  customer: CustomerIdentity;
+  orderCount: number;
+  onLogout: () => void | Promise<void>;
+  error?: string;
+  children?: React.ReactNode;
+};
+
+const primaryLinks = [
+  { label: "Overview", href: "#account-top", icon: LayoutDashboard },
+  { label: "My Orders", href: "#orders", icon: ShoppingBag },
+  { label: "Saved Addresses", href: "#addresses", icon: MapPin },
+  { label: "My Wishlist", href: "#account-tab-wishlist", icon: Heart },
+  { label: "Order Tracking", href: "#account-tab-tracking", icon: PackageSearch },
+  { label: "My Reviews", href: "#account-tab-reviews", icon: Star },
+];
+const benefitLinks = [
+  { label: "Rewards & Referrals", href: "#account-tab-rewards", icon: Gift },
+  { label: "My Vouchers", href: "#account-tab-vouchers", icon: Ticket },
+  { label: "Notifications", href: "#account-tab-notifications", icon: Bell },
+];
+
+export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const linkClass = "group flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-[#594B60] transition-colors hover:bg-[#E9DDF0] hover:text-[#563568] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0]";
+  const content = (
+    <aside className="flex h-full min-h-[620px] flex-col rounded-2xl border border-[#EEE5F1] bg-[#F7F0FA] p-4 sm:p-5 shadow-[0_8px_30px_rgba(86,53,104,0.05)]">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E4D5EF] font-serif text-xl text-[#563568]">{customer.name.trim().charAt(0).toUpperCase()}</div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-[#46334F]">{customer.name}</p>
+          <p className="break-all text-xs text-[#806F88]">{customer.email || customer.phone}</p>
+        </div>
+        <button type="button" onClick={close} aria-label="Close account menu" className="rounded-lg p-2 text-[#806F88] hover:bg-[#E9DDF0] hover:text-[#563568] lg:hidden"><X size={18}/></button>
+      </div>
+      {customer.email && customer.phone && <p className="mt-1 pl-14 text-xs text-[#806F88]">{customer.phone}</p>}
+      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Account overview</p>
+        <div className="mt-3 flex items-center justify-between text-sm"><span className="text-[#806F88]">Orders</span><strong className="text-[#563568]">{orderCount}</strong></div>
+      </div>
+      {children}
+      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Account menu</p>
+        <nav aria-label="Account navigation" className="space-y-1">
+          {primaryLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+        </nav>
+      </div>
+      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Rewards & support</p>
+        <nav aria-label="Rewards and support navigation" className="space-y-1">
+          {benefitLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+        </nav>
+      </div>
+      <div className="mt-auto pt-5">
+        <div className="border-t border-[#E5D9EA] pt-4">
+          <button type="button" onClick={() => { close(); void onLogout(); }} className="flex min-h-11 w-full items-center gap-3 rounded-lg bg-[#FCEFF0] px-3 text-sm font-semibold text-[#A45C68] transition-colors hover:bg-[#F7E1E4] hover:text-[#8F4654] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98D98]"><LogOut size={17}/>Sign Out</button>
+          {error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
+        </div>
+      </div>
+    </aside>
+  );
+  return (
+    <>
+      <div className="mb-1 lg:hidden">
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="mobile-account-sidebar" className="flex min-h-12 w-full items-center justify-between rounded-xl border border-[#E5D9EA] bg-[#F7F0FA] px-4 text-sm font-semibold text-[#563568] transition-colors hover:bg-[#E9DDF0] hover:text-[#563568] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0]">
+          <span className="flex items-center gap-2"><Menu size={18}/> Account menu</span><ChevronRight size={17}/>
+        </button>
+      </div>
+      <div className="hidden lg:block">{content}</div>
+      {open && <div className="fixed inset-0 z-[100] lg:hidden">
+        <button type="button" aria-label="Close account menu overlay" onClick={close} className="absolute inset-0 bg-[#302337]/35"/>
+        <div id="mobile-account-sidebar" className="absolute inset-y-0 left-0 w-[min(88vw,340px)] overflow-y-auto shadow-2xl">{content}</div>
+      </div>}
+    </>
+  );
+};

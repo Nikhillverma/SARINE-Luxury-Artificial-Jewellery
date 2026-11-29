@@ -16,6 +16,16 @@ const dateLabel = (value?: string | null) => value ? new Date(value).toLocaleStr
 
 export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; orders: CustomerAccountOrder[] }> = ({ customer, orders }) => {
   const [tab, setTab] = useState<PanelTab>("wishlist");
+
+  useEffect(() => {
+    const syncTabFromHash = () => {
+      const match = window.location.hash.match(/^#account-tab-(wishlist|tracking|reviews|rewards|vouchers|notifications)$/);
+      if (match) setTab(match[1] as PanelTab);
+    };
+    syncTabFromHash();
+    window.addEventListener("hashchange", syncTabFromHash);
+    return () => window.removeEventListener("hashchange", syncTabFromHash);
+  }, []);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const { wishlistIds, wishlistProducts, loading: wishlistLoading, removeFromWishlist, syncWithAccount, disconnectAccount } = useWishlist();
@@ -116,7 +126,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
         <p className="mt-1 text-xs text-[color:var(--body)]">Saved pieces, delivery updates, reviews and account benefits.</p>
       </div>
       <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-4" role="tablist" aria-label="Customer account sections">
-        {tabs.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`min-h-10 px-3 text-xs border ${tab === item.id ? "bg-[var(--plum)] text-white border-[var(--plum)]" : "border-[var(--border)] text-[var(--plum)]"}`}>{item.label}</button>)}
+        {tabs.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} id={`account-tab-${item.id}`} onClick={() => { setTab(item.id); window.history.replaceState(null, "", `#account-tab-${item.id}`); }} className={`min-h-10 px-3 text-xs border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0] ${tab === item.id ? "bg-[#563568] text-white border-[#563568] hover:bg-[#6A4A7B] hover:text-white" : "bg-white border-[#DCCCE5] text-[#563568] hover:bg-[#E9DDF0] hover:text-[#563568]"}`}>{item.label}</button>)}
       </div>
       {error && <p role="alert" className="mt-4 text-xs text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 text-xs text-emerald-700">{notice}</p>}
