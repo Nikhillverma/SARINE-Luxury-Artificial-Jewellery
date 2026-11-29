@@ -3,6 +3,10 @@ const API_BASE = (
   (import.meta.env.DEV ? "/api" : "https://lavender-goldfish-844589.hostingersite.com/api")
 ).replace(/\/+$/, "");
 
+export interface CustomerStylePreferences {
+  categories: string[]; styles: string[]; occasions: string[]; finishes: string[]; updatedAt: string | null;
+}
+
 export interface CustomerCommunicationPreferences {
   marketingEmail: boolean; marketingSms: boolean; productAlertsEmail: boolean; productAlertsSms: boolean; updatedAt: string | null;
 }
@@ -81,6 +85,22 @@ export const customerAccountService = {
         marketingSms: preferences.marketingSms,
         productAlertsEmail: preferences.productAlertsEmail,
         productAlertsSms: preferences.productAlertsSms
+      } })
+    });
+    return result.preferences;
+  },
+  async getStylePreferences(): Promise<CustomerStylePreferences> {
+    const result = await accountRequest<{ preferences: CustomerStylePreferences }>("style-preferences");
+    return result.preferences;
+  },
+  async saveStylePreferences(preferences: CustomerStylePreferences): Promise<CustomerStylePreferences> {
+    const result = await accountRequest<{ preferences: CustomerStylePreferences }>("style-preferences", {
+      method: "PATCH",
+      body: JSON.stringify({ preferences: {
+        categories: preferences.categories,
+        styles: preferences.styles,
+        occasions: preferences.occasions,
+        finishes: preferences.finishes
       } })
     });
     return result.preferences;
