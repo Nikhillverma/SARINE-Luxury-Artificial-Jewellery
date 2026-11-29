@@ -30,7 +30,7 @@ export const CommunicationPreferencesSection: React.FC = () => {
     finally { setSaving(false); }
   };
 
-  const row = (key: keyof CustomerPreferences, title: string, description: string, Icon: React.ComponentType<{size?: number}>) =>
+  const row = (key: keyof CustomerPreferences, title: string, description: string, Icon: React.ComponentType<{size?: number; className?: string}>) =>
     <label className="flex items-start gap-3 border border-[#EEE7F0] p-4 cursor-pointer"><Icon size={18} className="mt-0.5 text-[#8061A0]"/><span className="min-w-0 flex-1"><span className="block text-sm font-medium text-[#2B1A33]">{title}</span><span className="mt-1 block text-xs leading-5 text-[#806F88]">{description}</span></span><input type="checkbox" checked={Boolean(preferences[key])} onChange={toggle(key)} className="mt-1 h-4 w-4 accent-[#563568]"/></label>;
 
   return <section className="border border-[#E9E0EC] bg-white p-5 sm:p-7">
