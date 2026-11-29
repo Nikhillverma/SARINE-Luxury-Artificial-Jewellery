@@ -132,7 +132,7 @@ export async function createDatabaseBackup(type = "pre-migration") {
     charset: "utf8mb4",
     supportBigNumbers: true,
     bigNumberStrings: true,
-    dateStrings: false
+    dateStrings: true
   });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const filename = "sarine-" + type + "-" + stamp + ".sql.gz";
