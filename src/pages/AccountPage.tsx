@@ -128,7 +128,7 @@ export const AccountPage: React.FC = () => {
   const handleDownloadInvoice = (order: CustomerAccountOrder) => {
     const popup = window.open("", "_blank");
     if (!popup) { setOrdersError("Your browser blocked the invoice window. Allow pop-ups for SARINE and try again."); return; }
-    const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>\\"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", \\\"\\\": "&quot;", "'": "&#39;" }[character] || character));
+    const escapeHtml = (value: unknown) => { const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }; return String(value ?? "").replace(/[&<>"']/g, character => entities[character] || character); };
     const money = (value: number) => escapeHtml(formatInr(Number(value) || 0));
     const placed = order.createdAt && Number.isFinite(new Date(order.createdAt).getTime()) ? new Date(order.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Date unavailable";
     const address = [order.shippingAddress.line1, order.shippingAddress.line2, order.shippingAddress.city, order.shippingAddress.state, order.shippingAddress.pincode].filter(Boolean).join(", ");
