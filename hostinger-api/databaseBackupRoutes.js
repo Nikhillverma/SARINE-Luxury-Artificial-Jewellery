@@ -24,9 +24,9 @@ router.post("/run", requireOwner, async (req, res, next) => {
 
 export const scheduledBackupRouter = Router();
 
-scheduledBackupRouter.post("/daily", async (req, res) => {
+scheduledBackupRouter.post("/:type", async (req, res) => {
   try {
-    const backup = await createScheduledDatabaseBackup(req.get("x-sarine-backup-key"));
+    const backup = await createScheduledDatabaseBackup(req.get("x-sarine-backup-key"), req.params.type);
     return res.status(201).json({ success: true, backup });
   } catch (error) {
     console.error("[SARINE backup] Scheduled backup failed:", error.message);
