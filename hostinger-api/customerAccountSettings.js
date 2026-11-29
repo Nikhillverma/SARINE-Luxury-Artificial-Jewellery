@@ -42,6 +42,25 @@ function mapDeletionRequest(row) {
   };
 }
 
+
+customerRouter.get("/security", async (req, res, next) => {
+  try {
+    noStore(res);
+    const customer = await getAuthenticatedCustomer(req);
+    if (!customer) return res.status(401).json({ error: "Please sign in again." });
+    const [rows] = await pool.execute(
+      "SELECT email_verified_at, phone_normalized, google_sub FROM customers WHERE id = ? AND status = 'active' LIMIT 1",
+      [customer.id]
+    );
+    if (!rows.length) return res.status(403).json({ error: "This customer account is not currently available." });
+    return res.json({
+      emailVerified: Boolean(rows[0].email_verified_at),
+      phoneVerified: Boolean(rows[0].phone_normalized),
+      googleLinked: Boolean(rows[0].google_sub)
+    });
+  } catch (error) { return next(error); }
+});
+
 customerRouter.get("/preferences", async (req, res, next) => {
   try {
     noStore(res);
