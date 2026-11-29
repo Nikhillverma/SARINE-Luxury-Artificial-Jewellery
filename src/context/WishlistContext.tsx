@@ -111,33 +111,29 @@ export const WishlistProvider: React.FC<{ children: ReactNode }> = ({ children }
   );
 
   const toggleWishlist = useCallback((product: Product) => {
-    setWishlistIds(previous => {
-      const wasSaved = previous.includes(product.id);
-      const next = wasSaved
-        ? previous.filter(id => id !== product.id)
-        : [product.id, ...previous];
-      saveStoredIds(next);
-      if (accountActive) {
-        const request = wasSaved
-          ? customerAccountService.removeWishlistItem(product.id)
-          : customerAccountService.addWishlistItem(product.id);
-        request.catch(error => console.error("[WishlistContext] Account wishlist update failed:", error));
-      }
-      return next;
-    });
-  }, [accountActive]);
+    const wasSaved = wishlistIds.includes(product.id);
+    const next = wasSaved
+      ? wishlistIds.filter(id => id !== product.id)
+      : [product.id, ...wishlistIds];
+    setWishlistIds(next);
+    saveStoredIds(next);
+    if (accountActive) {
+      const request = wasSaved
+        ? customerAccountService.removeWishlistItem(product.id)
+        : customerAccountService.addWishlistItem(product.id);
+      request.catch(error => console.error("[WishlistContext] Account wishlist update failed:", error));
+    }
+  }, [accountActive, wishlistIds]);
 
   const removeFromWishlist = useCallback((productId: string) => {
-    setWishlistIds(previous => {
-      const next = previous.filter(id => id !== productId);
-      saveStoredIds(next);
-      if (accountActive) {
-        customerAccountService.removeWishlistItem(productId)
-          .catch(error => console.error("[WishlistContext] Account wishlist removal failed:", error));
-      }
-      return next;
-    });
-  }, [accountActive]);
+    const next = wishlistIds.filter(id => id !== productId);
+    setWishlistIds(next);
+    saveStoredIds(next);
+    if (accountActive) {
+      customerAccountService.removeWishlistItem(productId)
+        .catch(error => console.error("[WishlistContext] Account wishlist removal failed:", error));
+    }
+  }, [accountActive, wishlistIds]);
 
   const clearWishlist = useCallback(() => {
     const existingIds = wishlistIds;
