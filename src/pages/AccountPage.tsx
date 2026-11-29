@@ -13,6 +13,7 @@ import { MySupportSection } from "../components/account/MySupportSection";
 import { ReturnsExchangesSection } from "../components/account/ReturnsExchangesSection";
 import { CustomerSecuritySection } from "../components/account/CustomerSecuritySection";
 import { CommunicationPreferencesSection } from "../components/account/CommunicationPreferencesSection";
+import { CustomerProfileSection } from "../components/account/CustomerProfileSection";
 
 type ReturnType = "return" | "exchange";
 
@@ -36,12 +37,12 @@ export const AccountPage: React.FC = () => {
   const [returnReason, setReturnReason] = useState("Item arrived damaged or scratched");
   const [returnNotes, setReturnNotes] = useState("");
   const [actionMessage, setActionMessage] = useState("");
-  type AccountSection = "overview" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications" | "returns" | "support" | "security" | "preferences";
+  type AccountSection = "overview" | "profile" | "orders" | "addresses" | "wishlist" | "tracking" | "reviews" | "rewards" | "vouchers" | "notifications" | "returns" | "support" | "security" | "preferences";
   const [activeSection, setActiveSection] = useState<AccountSection>("overview");
 
   useEffect(() => {
     const syncSection = () => {
-      const match = window.location.hash.match(/^#account-page-(overview|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications|returns|support|security|preferences)$/);
+      const match = window.location.hash.match(/^#account-page-(overview|profile|orders|addresses|wishlist|tracking|reviews|rewards|vouchers|notifications|returns|support|security|preferences)$/);
       setActiveSection((match?.[1] as AccountSection) || "overview");
     };
     syncSection();
@@ -212,6 +213,7 @@ export const AccountPage: React.FC = () => {
                 </div>
               )}
             </section>}
+            {activeSection === "profile" && <CustomerProfileSection customer={customer} onUpdated={setCustomer} />}
             {activeSection === "addresses" && <section className="min-w-0"><CustomerAddressBook /></section>}
             {activeSection === "returns" && <ReturnsExchangesSection orders={orders} onRefreshOrders={loadOrders} />}
             {activeSection === "support" && <MySupportSection orders={orders} />}

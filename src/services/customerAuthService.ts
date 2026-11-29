@@ -134,6 +134,10 @@ export const customerAuthService = {
   async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
     return request("security/password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) });
   },
+  async updateProfile(name: string): Promise<CustomerIdentity> {
+    const result = await request<{ customer: CustomerRecord }>("profile", { method: "PATCH", body: JSON.stringify({ name }) });
+    return mapCustomer(result.customer);
+  },
   async login(email: string, password: string): Promise<CustomerIdentity> {
     const result = await request<AuthResult>("login", { method: "POST", body: JSON.stringify({ email, password }) });
     return mapCustomer(result.customer);
