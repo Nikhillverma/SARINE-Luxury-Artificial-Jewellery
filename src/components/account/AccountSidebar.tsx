@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, Gift, Heart, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, ShoppingBag, Star, Ticket, X } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Gift, Heart, Headset, LayoutDashboard, LogOut, MapPin, Menu, PackageSearch, RotateCcw, ShoppingBag, Star, Ticket, X } from "lucide-react";
 import type { CustomerIdentity } from "../../types/customer";
 
 type Props = {
@@ -17,11 +17,15 @@ const primaryLinks = [
   { label: "My Wishlist", href: "#account-page-wishlist", icon: Heart },
   { label: "Order Tracking", href: "#account-page-tracking", icon: PackageSearch },
   { label: "My Reviews", href: "#account-page-reviews", icon: Star },
+  { label: "Returns & Exchanges", href: "#account-page-returns", icon: RotateCcw },
 ];
 const benefitLinks = [
   { label: "Rewards & Referrals", href: "#account-page-rewards", icon: Gift },
   { label: "My Vouchers", href: "#account-page-vouchers", icon: Ticket },
+];
+const assistanceLinks = [
   { label: "Notifications", href: "#account-page-notifications", icon: Bell },
+  { label: "My Support", href: "#account-page-support", icon: Headset },
 ];
 
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
@@ -45,20 +49,26 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
       </div>
       {customer.email && customer.phone && <p className="mt-1 pl-14 text-xs text-[#806F88]">{customer.phone}</p>}
       <div className="mt-5 border-t border-[#E5D9EA] pt-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Account overview</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My SARINE</p>
         <div className="mt-3 flex items-center justify-between text-sm"><span className="text-[#806F88]">Orders</span><strong className="text-[#563568]">{orderCount}</strong></div>
       </div>
       {children}
       <div className="mt-5 border-t border-[#E5D9EA] pt-4">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Account menu</p>
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Shopping</p>
         <nav aria-label="Account navigation" className="space-y-1">
           {primaryLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
         </nav>
       </div>
       <div className="mt-5 border-t border-[#E5D9EA] pt-4">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Rewards & support</p>
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Benefits</p>
         <nav aria-label="Rewards and support navigation" className="space-y-1">
           {benefitLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+        </nav>
+      </div>
+      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Assistance</p>
+        <nav aria-label="Assistance navigation" className="space-y-1">
+          {assistanceLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
         </nav>
       </div>
       <div className="mt-auto pt-5">
