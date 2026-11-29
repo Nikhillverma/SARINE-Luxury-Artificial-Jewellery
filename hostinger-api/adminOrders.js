@@ -8,6 +8,7 @@ import { ensureProductVariantSchema, syncProductVariantStock, recordVariantInven
 import { formatVariantLabel } from "./productVariantPolicy.js";
 import { ensureMarketingSchema, releaseCouponRedemptionForCancelledOrder } from "./marketingPolicy.js";
 import { createCustomerOrderNotification } from "./customerNotificationPolicy.js";
+import { releaseCustomerVoucherForCancelledOrder } from "./customerVoucherPolicy.js";
 
 const router = Router();
 
@@ -828,6 +829,7 @@ router.post("/update", async (req, res, next) => {
       if (order.coupon_code) {
         await releaseCouponRedemptionForCancelledOrder(connection, order.order_number);
       }
+      await releaseCustomerVoucherForCancelledOrder(connection, order.order_number);
 
       const reason = cancellationReason || (typeof note === "string" ? note : "Cancelled by atelier admin");
 
