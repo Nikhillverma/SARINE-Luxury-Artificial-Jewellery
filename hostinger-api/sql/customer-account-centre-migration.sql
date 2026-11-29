@@ -38,6 +38,14 @@ CREATE TABLE IF NOT EXISTS customer_reward_transactions (
   KEY idx_customer_reward_order (order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS customer_referral_codes (
+  customer_id VARCHAR(191) NOT NULL,
+  referral_code VARCHAR(40) NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (customer_id),
+  UNIQUE KEY uq_customer_referral_code (referral_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS customer_referrals (
   id CHAR(36) NOT NULL,
   referrer_customer_id VARCHAR(191) NOT NULL,
@@ -51,7 +59,7 @@ CREATE TABLE IF NOT EXISTS customer_referrals (
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
-  UNIQUE KEY uq_customer_referral_code (referral_code),
+  KEY idx_customer_referral_code (referral_code),
   UNIQUE KEY uq_customer_referral_referred (referred_customer_id),
   KEY idx_customer_referral_owner (referrer_customer_id, created_at),
   KEY idx_customer_referral_status (status, created_at)
