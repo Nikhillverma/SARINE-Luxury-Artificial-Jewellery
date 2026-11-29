@@ -51,7 +51,24 @@ async function accountRequest<T>(path: string, options: RequestInit = {}): Promi
   return data as T;
 }
 
-export const customerAccountService = {\n  async getRecentlyViewed(): Promise<string[]> {\n    const result = await productFeatureRequest<{ productIds: string[] }>("recently-viewed");\n    return Array.isArray(result.productIds) ? result.productIds : [];\n  },\n  async recordRecentlyViewed(productId: string): Promise<void> {\n    await productFeatureRequest("recently-viewed/" + encodeURIComponent(productId), { method: "POST" });\n  },\n  async getProductAlerts(): Promise<CustomerProductAlert[]> {\n    const result = await productFeatureRequest<{ alerts: CustomerProductAlert[] }>("product-alerts");\n    return result.alerts || [];\n  },\n  async createProductAlert(productId: string, type: "back_in_stock" | "price_drop"): Promise<void> {\n    await productFeatureRequest("product-alerts", { method: "POST", body: JSON.stringify({ productId, type }) });\n  },\n  async removeProductAlert(id: string): Promise<void> {\n    await productFeatureRequest("product-alerts/" + encodeURIComponent(id), { method: "DELETE" });\n  },
+export const customerAccountService = {
+  async getRecentlyViewed(): Promise<string[]> {
+    const result = await productFeatureRequest<{ productIds: string[] }>("recently-viewed");
+    return Array.isArray(result.productIds) ? result.productIds : [];
+  },
+  async recordRecentlyViewed(productId: string): Promise<void> {
+    await productFeatureRequest("recently-viewed/" + encodeURIComponent(productId), { method: "POST" });
+  },
+  async getProductAlerts(): Promise<CustomerProductAlert[]> {
+    const result = await productFeatureRequest<{ alerts: CustomerProductAlert[] }>("product-alerts");
+    return result.alerts || [];
+  },
+  async createProductAlert(productId: string, type: "back_in_stock" | "price_drop"): Promise<void> {
+    await productFeatureRequest("product-alerts", { method: "POST", body: JSON.stringify({ productId, type }) });
+  },
+  async removeProductAlert(id: string): Promise<void> {
+    await productFeatureRequest("product-alerts/" + encodeURIComponent(id), { method: "DELETE" });
+  },
   async getCommunicationPreferences(): Promise<CustomerCommunicationPreferences> {
     const result = await accountRequest<{ preferences: CustomerCommunicationPreferences }>("preferences");
     return result.preferences;
