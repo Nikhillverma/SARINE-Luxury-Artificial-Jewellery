@@ -149,7 +149,7 @@ customerRouter.get("/deletion-request", async (req, res, next) => {
     if (!customer) return res.status(401).json({ error: "Please sign in again." });
     const [rows] = await pool.execute(
       "SELECT id, reason, status, admin_notes, created_at, updated_at FROM customer_account_deletion_requests " +
-      "WHERE customer_id = ? AND status IN ('pending', 'under_review') ORDER BY created_at DESC LIMIT 1",
+      "WHERE customer_id = ? ORDER BY created_at DESC LIMIT 1",
       [customer.id]
     );
     return res.json({ request: rows[0] ? mapDeletionRequest(rows[0]) : null });
@@ -165,6 +165,11 @@ customerRouter.post("/deletion-request", async (req, res, next) => {
     const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 1000) : "";
     connection = await pool.getConnection();
     await connection.beginTransaction();
+    const [ownerRows] = await connection.execute("SELECT id FROM customers WHERE id = ? AND status = 'active' FOR UPDATE", [customer.id]);
+    if (!ownerRows.length) {
+      await connection.rollback();
+      return res.status(403).json({ error: "This customer account is not currently available." });
+    }
     const [existing] = await connection.execute(
       "SELECT id FROM customer_account_deletion_requests WHERE customer_id = ? AND status IN ('pending', 'under_review') LIMIT 1 FOR UPDATE",
       [customer.id]
