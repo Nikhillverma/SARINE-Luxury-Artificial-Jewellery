@@ -116,6 +116,75 @@ function valuesFromBody(body, existing = {}) {
   };
 }
 
+// Customer review moderation. Server-wide admin permissions and activity
+// capture are applied by server.js before this router is mounted.
+router.get("/reviews", async (req, res, next) => {
+  try {
+    const status = String(req.query.status || "").trim().toLowerCase();
+    const allowedStatuses = new Set(["pending", "approved", "rejected"]);
+    const conditions = [];
+    const values = [];
+    if (status) {
+      if (!allowedStatuses.has(status)) return res.status(400).json({ error: "Invalid review status filter." });
+      conditions.push("r.status = ?");
+      values.push(status);
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    const [rows] = await pool.execute(
+      `SELECT r.id, r.product_id, r.order_id, r.customer_id, r.customer_name,
+              r.customer_email, r.rating, r.title, r.comment, r.status,
+              r.admin_reply, r.image_urls, r.created_at, r.updated_at,
+              p.name AS product_name, o.order_number
+       FROM product_reviews r
+       LEFT JOIN products p ON p.id = r.product_id
+       LEFT JOIN orders o ON o.id = r.order_id
+       ${where}
+       ORDER BY r.created_at DESC LIMIT 300`,
+      values
+    );
+    return res.json({ reviews: rows.map(row => ({
+      id: row.id,
+      productId: row.product_id,
+      productName: row.product_name || "Deleted product",
+      orderNumber: row.order_number || null,
+      customerId: row.customer_id || null,
+      customerName: row.customer_name,
+      customerEmail: row.customer_email,
+      rating: Number(row.rating),
+      title: row.title,
+      comment: row.comment,
+      status: row.status,
+      adminReply: row.admin_reply || "",
+      imageUrls: row.image_urls || null,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    })) });
+  } catch (error) { return next(error); }
+});
+
+router.patch("/reviews/:id", async (req, res, next) => {
+  try {
+    const status = String(req.body?.status || "").trim().toLowerCase();
+    const adminReply = typeof req.body?.adminReply === "string" ? req.body.adminReply.trim() : "";
+    if (!["pending", "approved", "rejected"].includes(status)) {
+      return res.status(400).json({ error: "Review status must be pending, approved or rejected." });
+    }
+    if (adminReply.length > 1000) {
+      return res.status(400).json({ error: "Admin reply must be 1,000 characters or fewer." });
+    }
+    const [result] = await pool.execute(
+      "UPDATE product_reviews SET status = ?, admin_reply = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?",
+      [status, adminReply || null, req.params.id]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: "Review not found." });
+    const [rows] = await pool.execute(
+      "SELECT id, product_id, order_id, rating, title, comment, status, admin_reply FROM product_reviews WHERE id = ? LIMIT 1",
+      [req.params.id]
+    );
+    return res.json({ success: true, review: rows[0] });
+  } catch (error) { return next(error); }
+});
+
 router.get("/", async (req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
