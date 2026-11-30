@@ -32,7 +32,6 @@ import {
   HelpCircle,
   Star,
   MapPin,
-  X,
   Maximize2
 } from 'lucide-react';
 
