@@ -1,7 +1,4 @@
-const API_BASE = (
-  import.meta.env.VITE_HOSTINGER_API_BASE_URL ||
-  (import.meta.env.DEV ? "/api" : "https://lavender-goldfish-844589.hostingersite.com/api")
-).replace(/\/+$/, "");
+import { getHostingerApiBase } from "./hostingerApiConfig";
 
 export interface CustomerStylePreferences {
   categories: string[]; styles: string[]; occasions: string[]; finishes: string[]; updatedAt: string | null;
@@ -14,7 +11,6 @@ export interface CustomerCommunicationPreferences {
 export interface CustomerReviewRecord {
   id: string; productId: string; orderId: string; rating: number; title: string;
   comment: string; status: string; adminReply: string | null; imageUrls: string | null;
-  createdAt: string | null;
 }
 export interface CustomerNotificationRecord {
   id: string; type: string; title: string; message: string; actionUrl: string | null;
@@ -29,7 +25,7 @@ export interface CustomerProductAlert {
 }
 
 async function productFeatureRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}/customer/product-features/${path}`, {
+  const response = await fetch(`${getHostingerApiBase()}/customer/product-features/${path}`, {
     ...options, credentials: "include",
     headers: { "Content-Type": "application/json", ...options.headers }
   });
@@ -46,7 +42,7 @@ export interface CustomerVoucherRecord {
 }
 
 async function accountRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}/customer/account/${path}`, {
+  const response = await fetch(`${getHostingerApiBase()}/customer/account/${path}`, {
     ...options, credentials: "include",
     headers: { "Content-Type": "application/json", ...options.headers }
   });
