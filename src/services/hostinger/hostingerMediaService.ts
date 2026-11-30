@@ -1,9 +1,5 @@
 import { compressForUpload } from '../../utils/imageUpload';
-
-const API_BASE = (
-  import.meta.env.VITE_HOSTINGER_API_BASE_URL ||
-  (import.meta.env.DEV ? '/api' : 'https://lavender-goldfish-844589.hostingersite.com/api')
-).replace(/\/+$/, '');
+import { getHostingerApiBase } from "../hostingerApiConfig";
 
 interface UploadResponse {
   success: boolean;
@@ -28,11 +24,11 @@ export interface HostingerMediaAsset {
 }
 
 function resolveMediaUrl(url: string): string {
-  // The API returns paths already prefixed with /api/media, while API_BASE
+  // The API returns paths already prefixed with /api/media, while getHostingerApiBase()
   // itself ends in /api. Strip that duplicate prefix before joining.
   if (/^https?:\/\//i.test(url)) return url;
   const path = url.replace(/^\/?api\//i, "/").replace(/^\/?/, "/");
-  return `${API_BASE}${path}`;
+  return `${getHostingerApiBase()}${path}`;
 }
 
 export interface HostingerMediaUsageReference { source: string; location: string; }
@@ -80,7 +76,7 @@ export class HostingerMediaService {
     if (filters.mimeType) params.set("mimeType", filters.mimeType);
     if (filters.from) params.set("from", filters.from);
     if (filters.to) params.set("to", filters.to);
-    const response = await fetch(`${API_BASE}/admin/media?${params.toString()}`, {
+    const response = await fetch(`${getHostingerApiBase()}/admin/media?${params.toString()}`, {
       credentials: "include",
       headers: { Accept: "application/json" }
     });
@@ -97,7 +93,7 @@ export class HostingerMediaService {
 
   async listImageUsage(limit = 40, offset = 0): Promise<HostingerMediaUsageReport> {
     const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
-    const response = await fetch(API_BASE + "/admin/media/usage?" + params.toString(), { credentials: "include", headers: { Accept: "application/json" } });
+    const response = await fetch(getHostingerApiBase() + "/admin/media/usage?" + params.toString(), { credentials: "include", headers: { Accept: "application/json" } });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Image usage could not be loaded (" + response.status + ").");
     const result = data as HostingerMediaUsageReport;
@@ -105,7 +101,7 @@ export class HostingerMediaService {
   }
   async listDuplicateGroups(limit = 20, offset = 0): Promise<{ groups: HostingerMediaDuplicateGroup[]; total: number; limit: number; offset: number }> {
     const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
-    const response = await fetch(`${API_BASE}/admin/media/duplicates?${params.toString()}`, {
+    const response = await fetch(`${getHostingerApiBase()}/admin/media/duplicates?${params.toString()}`, {
       credentials: "include",
       headers: { Accept: "application/json" }
     });
@@ -120,7 +116,7 @@ export class HostingerMediaService {
     };
   }
   async archiveImage(id: string, confirmFileName: string): Promise<void> {
-    const response = await fetch(`${API_BASE}/admin/media/${encodeURIComponent(id)}/archive`, {
+    const response = await fetch(`${getHostingerApiBase()}/admin/media/${encodeURIComponent(id)}/archive`, {
       method: "POST", credentials: "include",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ confirmFileName })
@@ -133,14 +129,14 @@ export class HostingerMediaService {
   }
 
   async listArchivedImages(): Promise<HostingerMediaArchivedAsset[]> {
-    const response = await fetch(API_BASE + "/admin/media/archived", { credentials: "include", headers: { Accept: "application/json" } });
+    const response = await fetch(getHostingerApiBase() + "/admin/media/archived", { credentials: "include", headers: { Accept: "application/json" } });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Archived images could not be loaded (" + response.status + ").");
     return Array.isArray(data.media) ? data.media : [];
   }
 
   async restoreImage(id: string): Promise<void> {
-    const response = await fetch(`${API_BASE}/admin/media/${encodeURIComponent(id)}/restore`, {
+    const response = await fetch(`${getHostingerApiBase()}/admin/media/${encodeURIComponent(id)}/restore`, {
       method: "POST", credentials: "include", headers: { Accept: "application/json" }
     });
     const data = await response.json().catch(() => ({}));
@@ -149,7 +145,7 @@ export class HostingerMediaService {
 
   async uploadImage(file: File): Promise<string> {
     const { base64, mimeType, fileName } = await compressForUpload(file);
-    const response = await fetch(`${API_BASE}/admin/media`, {
+    const response = await fetch(`${getHostingerApiBase()}/admin/media`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -170,6 +166,6 @@ export class HostingerMediaService {
 
     const result = data as UploadResponse;
     if (!result.media?.id) throw new Error('The server did not confirm the image upload.');
-    return `${API_BASE}/media/${encodeURIComponent(result.media.id)}`;
+    return `${getHostingerApiBase()}/media/${encodeURIComponent(result.media.id)}`;
   }
 }
