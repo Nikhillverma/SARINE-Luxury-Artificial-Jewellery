@@ -323,7 +323,11 @@ async function qualifyMaturedReferrals(customerId) {
            AND COALESCE(o.refund_needed, 0) = 0
            AND COALESCE(o.refund_amount, 0) = 0
            AND (o.payment_status = 'paid' OR LOWER(COALESCE(o.payment_method, '')) = 'cod')
-           AND NOT EXISTS (SELECT 1 FROM returns r WHERE r.order_id = o.id)
+           AND NOT EXISTS (
+             SELECT 1 FROM returns r
+             WHERE r.order_id = o.id
+               AND LOWER(COALESCE(r.status, 'pending')) <> 'rejected'
+           )
          ORDER BY COALESCE(o.created_at, o.delivered_at) ASC, o.id ASC
          LIMIT 1 FOR UPDATE`,
         [referral.referred_customer_id]
