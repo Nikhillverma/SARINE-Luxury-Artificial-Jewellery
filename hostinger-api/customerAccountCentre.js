@@ -127,7 +127,13 @@ router.post("/reviews/media", async (req, res, next) => {
     const isVideo = ["video/mp4", "video/webm"].includes(mimeType);
     const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
     const maxBytes = isImage ? 2 * 1024 * 1024 : 12 * 1024 * 1024;
-    if ((!isImage && !isVideo) || !buffer.length || buffer.length > maxBytes) {
+    const validSignature = mimeType === "image/jpeg" ? buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))
+      : mimeType === "image/png" ? buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+      : mimeType === "image/webp" ? buffer.subarray(0, 4).toString() === "RIFF" && buffer.subarray(8, 12).toString() === "WEBP"
+      : mimeType === "video/mp4" ? buffer.subarray(4, 8).toString() === "ftyp"
+      : mimeType === "video/webm" ? buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+      : false;
+    if ((!isImage && !isVideo) || !buffer.length || buffer.length > maxBytes || !validSignature) {
       return res.status(400).json({ error: isImage ? "Photos must be JPEG, PNG or WebP and no larger than 2 MB." : "Upload a supported MP4/WebM video trimmed to 15 seconds and no larger than 12 MB." });
     }
     await ensureCustomerReviewMediaSchema();
@@ -206,7 +212,7 @@ router.post("/reviews", async (req, res, next) => {
     await connection.beginTransaction();
     const [orders] = await connection.execute(
       `SELECT id, order_status, delivered_at FROM orders
-       WHERE order_number = ? AND customer_id = ? LIMIT 1 FOR UPDATE`,
+       WHERE order_number = ? AND customer_id = ? AND COALESCE(is_test, 0) = 0 LIMIT 1 FOR UPDATE`,
       [orderNumber, customer.id]
     );
     if (!orders.length || orders[0].order_status !== "delivered" || !orders[0].delivered_at) {
