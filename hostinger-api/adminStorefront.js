@@ -235,7 +235,7 @@ function validateCategoryMiniBanners(input) {
     const description = String(value.description || "").trim();
     const imageUrl = String(value.imageUrl || "").trim();
     if (title.length > 100 || description.length > 220 || imageUrl.length > 2048) return "Category banner text or image URL is too long.";
-    if (imageUrl && !/^https:\\/\\//i.test(imageUrl)) return "Banner images must use HTTPS URLs.";
+    if (imageUrl && !/^https:\/\//i.test(imageUrl)) return "Banner images must use HTTPS URLs.";
     if (value.enabled && !imageUrl) return "An enabled category banner must have an image.";
   }
   return null;
