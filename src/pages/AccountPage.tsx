@@ -18,6 +18,7 @@ import { CustomerProductFeaturesSection } from "../components/account/CustomerPr
 import { CustomerStylePreferencesSection, JewelleryCareGuideSection } from "../components/account/CustomerStyleCareSections";
 import { productService } from "../services";
 import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
 
 type ReturnType = "return" | "exchange";
 
@@ -31,6 +32,7 @@ const formatDate = (value?: string) => {
 export const AccountPage: React.FC = () => {
   const [customer, setCustomer] = useState<CustomerIdentity | null>(null);
   const { addItem, openDrawer } = useCart();
+  const { syncWithAccount, disconnectAccount } = useWishlist();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [orders, setOrders] = useState<CustomerAccountOrder[]>([]);
@@ -79,6 +81,20 @@ export const AccountPage: React.FC = () => {
     if (customer?.id) void loadOrders();
     else setOrders([]);
   }, [customer?.id, loadOrders]);
+
+  // Keep account wishlist synchronization tied to authentication, not to
+  // whichever account tab happens to be mounted.
+  useEffect(() => {
+    if (!customer?.id) {
+      disconnectAccount();
+      return;
+    }
+    let active = true;
+    syncWithAccount().catch(err => {
+      if (active) setError(err instanceof Error ? err.message : "Unable to sync your wishlist.");
+    });
+    return () => { active = false; };
+  }, [customer?.id, syncWithAccount, disconnectAccount]);
 
   const handleAuthenticated = useCallback((identity: CustomerIdentity) => {
     setCustomer(identity);
