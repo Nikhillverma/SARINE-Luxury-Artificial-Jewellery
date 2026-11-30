@@ -696,18 +696,45 @@ adminOnly.delete("/men-launch-signups/:id", async (req, res, next) => {
 });
 
 const DEFAULT_CATEGORY_MINI_BANNERS = {};
-function normalizeCategoryMiniBanner(value = {}) {
-  const enabled = value.status ? value.status === "published" : value.enabled === true;
+function normalizeCategoryMiniBannerRecord(value = {}) {
+  // Existing records were stored as a single flat object. Preserve them as the
+  // currently published version when enabled, or as a draft when disabled.
+  if (value && typeof value === "object" && (value.draft || value.published)) {
+    const draft = value.draft && typeof value.draft === "object" ? value.draft : value.published || {};
+    const published = value.published && typeof value.published === "object" ? value.published : null;
+    return {
+      draft: {
+        title: String(draft.title || "").trim(),
+        description: String(draft.description || "").trim(),
+        imageUrl: String(draft.imageUrl || "").trim()
+      },
+      published: published ? {
+        title: String(published.title || "").trim(),
+        description: String(published.description || "").trim(),
+        imageUrl: String(published.imageUrl || "").trim()
+      } : null,
+      enabled: value.enabled === true,
+      status: ["draft", "published", "unpublished"].includes(value.status)
+        ? value.status : value.enabled === true ? "published" : "draft",
+      createdAt: value.createdAt || null,
+      updatedAt: value.updatedAt || null,
+      publishedAt: value.publishedAt || null
+    };
+  }
+  const legacy = {
+    title: String(value?.title || "").trim(),
+    description: String(value?.description || "").trim(),
+    imageUrl: String(value?.imageUrl || "").trim()
+  };
+  const enabled = value?.enabled === true;
   return {
+    draft: legacy,
+    published: enabled ? legacy : null,
     enabled,
-    title: String(value.title || "").trim(),
-    description: String(value.description || "").trim(),
-    imageUrl: String(value.imageUrl || "").trim(),
-    status: value.status === "published" || value.status === "unpublished" || value.status === "draft"
-      ? value.status : enabled ? "published" : "draft",
-    createdAt: value.createdAt || null,
-    updatedAt: value.updatedAt || null,
-    publishedAt: value.publishedAt || null
+    status: enabled ? "published" : "draft",
+    createdAt: value?.createdAt || null,
+    updatedAt: value?.updatedAt || null,
+    publishedAt: value?.publishedAt || null
   };
 }
 async function readCategoryMiniBanners() {
@@ -723,15 +750,28 @@ function validateCategoryMiniBanner(categoryId, value, action) {
   if (!categoryId || typeof categoryId !== "string" || categoryId.length > 191) return "Choose a valid category.";
   if (!value || typeof value !== "object" || Array.isArray(value)) return "Provide valid category banner settings.";
   if (!["draft", "publish", "unpublish"].includes(action)) return "Choose save as draft, publish or unpublish.";
+  const title = String(value.title || "").trim();
+  const description = String(value.description || "").trim();
   const imageUrl = String(value.imageUrl || "").trim();
-  if (imageUrl.length > 2048 || (imageUrl && !/^https:\/\//i.test(imageUrl))) return "Banner images must use HTTPS URLs.";
+  if (title.length > 100 || description.length > 220 || imageUrl.length > 2048) return "Category banner text or image URL is too long.";
+  if (imageUrl && !/^https:\/\//i.test(imageUrl)) return "Banner images must use HTTPS URLs.";
   if (action === "publish" && !imageUrl) return "An image is required before publishing this banner.";
   return null;
 }
 adminOnly.get("/category-mini-banners", async (_req, res, next) => {
   try {
     const saved = await readCategoryMiniBanners();
-    const banners = Object.fromEntries(Object.entries(saved).map(([id, value]) => [id, normalizeCategoryMiniBanner(value)]));
+    const banners = Object.fromEntries(Object.entries(saved).map(([id, value]) => {
+      const record = normalizeCategoryMiniBannerRecord(value);
+      return [id, {
+        ...record.draft,
+        enabled: record.enabled,
+        status: record.status,
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+        publishedAt: record.publishedAt
+      }];
+    }));
     res.set("Cache-Control", "no-store").json({ banners });
   } catch (error) { next(error); }
 });
@@ -741,33 +781,73 @@ adminOnly.put("/category-mini-banners", async (req, res, next) => {
     const invalid = validateCategoryMiniBanner(categoryId, banner, action);
     if (invalid) return res.status(400).json({ error: invalid });
     const saved = await readCategoryMiniBanners();
-    const previous = normalizeCategoryMiniBanner(saved[categoryId] || {});
+    const previous = normalizeCategoryMiniBannerRecord(saved[categoryId] || {});
     const now = new Date().toISOString();
-    const status = action === "publish" ? "published" : action === "unpublish" ? "unpublished" : "draft";
-    const nextBanner = {
-      enabled: status === "published",
-      title: String(banner.title || previous.title || "").trim(),
-      description: String(banner.description || previous.description || "").trim(),
-      imageUrl: String(banner.imageUrl || "").trim(),
-      status,
-      createdAt: previous.createdAt || now,
-      updatedAt: now,
-      publishedAt: status === "published" ? now : previous.publishedAt
+    const nextDraft = {
+      title: String(banner.title || "").trim(),
+      description: String(banner.description || "").trim(),
+      imageUrl: String(banner.imageUrl || "").trim()
     };
-    saved[categoryId] = nextBanner;
+    let nextRecord = {
+      ...previous,
+      draft: nextDraft,
+      updatedAt: now
+    };
+    if (action === "publish") {
+      nextRecord = {
+        ...nextRecord,
+        published: nextDraft,
+        enabled: true,
+        status: "published",
+        publishedAt: now
+      };
+    } else if (action === "unpublish") {
+      nextRecord = {
+        ...nextRecord,
+        enabled: false,
+        status: "unpublished"
+      };
+    } else {
+      // Saving a draft must not replace or hide an already-published banner.
+      nextRecord = {
+        ...nextRecord,
+        enabled: previous.enabled,
+        status: "draft"
+      };
+    }
+    nextRecord.createdAt = previous.createdAt || now;
+    saved[categoryId] = nextRecord;
     await pool.execute(
       "INSERT INTO storefront_settings (setting_key, setting_value) VALUES ('category_mini_banners', ?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",
       [JSON.stringify(saved)]
     );
-    res.set("Cache-Control", "no-store").json({ success: true, banner: nextBanner });
+    res.set("Cache-Control", "no-store").json({
+      success: true,
+      banner: {
+        ...nextRecord.draft,
+        enabled: nextRecord.enabled,
+        status: nextRecord.status,
+        createdAt: nextRecord.createdAt,
+        updatedAt: nextRecord.updatedAt,
+        publishedAt: nextRecord.publishedAt
+      }
+    });
   } catch (error) { next(error); }
 });
 publicRouter.get("/category-mini-banners", async (_req, res, next) => {
   try {
     const saved = await readCategoryMiniBanners();
     const banners = Object.fromEntries(Object.entries(saved)
-      .map(([id, value]) => [id, normalizeCategoryMiniBanner(value)])
-      .filter(([, value]) => value.status === "published" && value.enabled === true));
+      .map(([id, value]) => [id, normalizeCategoryMiniBannerRecord(value)])
+      .filter(([, record]) => record.enabled === true && record.published?.imageUrl)
+      .map(([id, record]) => [id, {
+        ...record.published,
+        enabled: true,
+        status: "published",
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+        publishedAt: record.publishedAt
+      }]));
     res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300").json({ banners });
   } catch (error) { next(error); }
 });
