@@ -51,7 +51,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
   const [notifications, setNotifications] = useState<CustomerNotificationRecord[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [rewards, setRewards] = useState<{ balancePoints: number; lifetimeEarned: number; lifetimeRedeemed: number; programmeActive: boolean; transactions: Array<{ type: string; points: number; balanceAfter: number; description: string; createdAt: string | null }> } | null>(null);
-  const [referrals, setReferrals] = useState<{ referralCode: string; referrals: Array<{ status: string; attributedAt: string | null }>; rewardsEnabled: boolean } | null>(null);
+  const [referrals, setReferrals] = useState<{ referralCode: string; referrals: Array<{ status: string; attributedAt: string | null; qualifiedAt?: string | null; rewardedAt?: string | null }>; rewardsEnabled: boolean } | null>(null);
   const [referralInput, setReferralInput] = useState("");
   const [reviewKey, setReviewKey] = useState("");
   const [rating, setRating] = useState(5);
@@ -133,6 +133,33 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
   const copyCode = async (code: string) => {
     try { await navigator.clipboard.writeText(code); setNotice("Copied to clipboard."); }
     catch { setError("Copy failed. Please select and copy the code manually."); }
+  };
+
+  const shareReferral = async () => {
+    if (!referrals?.referralCode) return;
+    const message = `Share SARINE with someone you love. Use my referral code ${referrals.referralCode} when you create your SARINE account, then apply it under My Account → Rewards & Referrals. When your first qualifying purchase is delivered and clears the 7-day return window, I receive a ₹200 SARINE voucher valid for 30 days.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "A little SARINE treat", text: message });
+        setNotice("Referral invitation shared.");
+      } else {
+        await navigator.clipboard.writeText(message);
+        setNotice("Referral invitation copied.");
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      setError("Unable to share right now. Please copy your referral code instead.");
+    }
+  };
+
+  const referralStatusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      pending: "Waiting for first qualifying purchase",
+      qualified: "Purchase qualified · reward pending",
+      rewarded: "Reward issued",
+      rejected: "Not eligible"
+    };
+    return labels[status] || "In progress";
   };
 
   return (
@@ -242,7 +269,18 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
               <code className="break-all px-2 py-2 text-sm font-medium tracking-wide text-[var(--plum)]">{referrals.referralCode}</code>
               <button type="button" onClick={() => void copyCode(referrals.referralCode)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-[#DCCCE5] bg-white px-4 text-xs font-medium text-[#563568] transition-colors hover:bg-[#F4EDF6]"><Copy size={13}/> Copy code</button>
             </div>
-            <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[color:var(--muted)]"><span className="mt-0.5 shrink-0 text-[#A17A42]"><Sparkles size={13}/></span><span>Referral rewards are not active yet. Eligibility and benefits will be confirmed when the programme is launched.</span></p>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-[#E8DDEB] bg-[#FCFAFD] p-3"><p className="text-[9px] uppercase tracking-[0.12em] text-[color:var(--muted)]">Your referral reward</p><p className="mt-1 font-serif text-2xl text-[var(--plum)]">₹200</p><p className="text-[10px] text-[color:var(--muted)]">SARINE voucher · valid for 30 days after issue</p></div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => void shareReferral()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-[var(--plum)] px-4 text-xs font-medium text-white transition-colors hover:bg-[#6A4A7B]"><Users size={13}/> Share invitation</button>
+              <button type="button" onClick={() => void copyCode(referrals.referralCode)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-[#DCCCE5] bg-white px-4 text-xs font-medium text-[#563568] transition-colors hover:bg-[#F4EDF6]"><Copy size={13}/> Copy code</button>
+            </div>
+            <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[color:var(--muted)]"><span className="mt-0.5 shrink-0 text-[#A17A42]"><Sparkles size={13}/></span><span>Only you, as the referrer, receive a ₹200 SARINE voucher. Your friend must complete their first eligible purchase; it must be delivered and pass the 7-day return window without cancellation, return or refund. The voucher expires automatically 30 days after issue. Reward issuance and checkout redemption remain inactive until SARINE completes the programme setup.</span></p>
+            <div className="mt-5 border-t border-[#F0E9F2] pt-4">
+              <div className="flex items-center justify-between gap-3"><h5 className="text-xs font-medium text-[var(--plum)]">Your referral activity</h5><span className="text-[10px] text-[color:var(--muted)]">{referrals.referrals.length} invited</span></div>
+              {referrals.referrals.length === 0 ? <p className="mt-3 rounded-lg border border-dashed border-[#E6DCE9] bg-[#FCFAFD] px-4 py-5 text-center text-xs text-[color:var(--muted)]">Your accepted referrals and their progress will appear here.</p> : <div className="mt-2 divide-y divide-[#F0E9F2]">{referrals.referrals.map((item, index) => <div key={`${item.attributedAt || "referral"}-${index}`} className="flex flex-wrap items-center justify-between gap-2 py-3"><div><p className="text-xs font-medium text-[var(--heading)]">Referral {referrals.referrals.length - index}</p><p className="mt-1 text-[10px] text-[color:var(--muted)]">Joined {dateLabel(item.attributedAt)}</p>{item.qualifiedAt && <p className="mt-1 text-[10px] text-[color:var(--muted)]">Qualified {dateLabel(item.qualifiedAt)}</p>}{item.rewardedAt && <p className="mt-1 text-[10px] text-[color:var(--muted)]">Rewarded {dateLabel(item.rewardedAt)}</p>}</div><span className="max-w-[220px] rounded-full border border-[#E8DDEB] bg-[#FCFAFD] px-3 py-1.5 text-right text-[10px] text-[#6B5675]">{referralStatusLabel(item.status)}</span></div>)}</div>}
+            </div>
           </div>
         </div>}
         <div className="rounded-xl border border-[var(--border)] bg-white p-4 sm:p-5">
