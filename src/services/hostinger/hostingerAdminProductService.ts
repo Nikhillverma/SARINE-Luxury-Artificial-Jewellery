@@ -1,16 +1,12 @@
 import type { Product, ProductVariant } from '../../types/product';
+import { getHostingerApiBase } from "../hostingerApiConfig";
 import type { IAdminProductService, InventoryMovement, InventoryMovementQuery, InventoryMovementPage, BulkProductUpdates, BulkProductUpdateResult, ProductVariantDraft, VariantInventoryMovement } from '../interfaces';
-
-const API_BASE = (
-  import.meta.env.VITE_HOSTINGER_API_BASE_URL ||
-  (import.meta.env.DEV ? '/api' : 'https://lavender-goldfish-844589.hostingersite.com/api')
-).replace(/\/+$/, '');
 
 interface ProductsResponse { products: Product[]; total: number; }
 interface ProductResponse { product: Product; }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${getHostingerApiBase()}${path}`, {
     ...options,
     credentials: 'include',
     headers: {
