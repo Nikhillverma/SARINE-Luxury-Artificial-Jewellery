@@ -1,8 +1,13 @@
+export type CategoryMiniBannerStatus = 'draft' | 'published' | 'unpublished';
 export interface CategoryMiniBanner {
   enabled: boolean;
   title: string;
   description: string;
   imageUrl: string;
+  status?: CategoryMiniBannerStatus;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  publishedAt?: string | null;
 }
 export type CategoryMiniBannerMap = Record<string, CategoryMiniBanner>;
 
@@ -26,8 +31,12 @@ export const categoryMiniBannerAdminService = {
     const result = await request<{ banners: CategoryMiniBannerMap }>(ADMIN_PATH, {}, true);
     return result.banners || {};
   },
-  async saveAll(banners: CategoryMiniBannerMap): Promise<void> {
-    await request<{ success: boolean }>(ADMIN_PATH, { method: 'PUT', body: JSON.stringify({ banners }) }, true);
+  async save(categoryId: string, banner: CategoryMiniBanner, action: 'draft' | 'publish' | 'unpublish'): Promise<CategoryMiniBanner> {
+    const result = await request<{ success: boolean; banner: CategoryMiniBanner }>(ADMIN_PATH, {
+      method: 'PUT',
+      body: JSON.stringify({ categoryId, banner, action })
+    }, true);
+    return result.banner;
   }
 };
 
