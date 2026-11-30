@@ -273,8 +273,84 @@ router.get("/vouchers", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-// Each customer receives one stable referral code. Reward settlement remains
-// disabled until the programme's financial rules and return window are approved.
+// A referral qualifies only after the referred customer's first eligible
+// non-test order is delivered, the 7-day return window has elapsed, and no
+// return/refund is recorded. This creates pending reward ledger entries only;
+// vouchers are not issued and checkout redemption remains disabled.
+async function qualifyMaturedReferrals(customerId) {
+  const [pending] = await pool.execute(
+    `SELECT id FROM customer_referrals
+     WHERE referrer_customer_id = ? AND status = 'pending'
+       AND referred_customer_id IS NOT NULL
+     ORDER BY created_at ASC LIMIT 100`,
+    [customerId]
+  );
+  for (const item of pending) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [referralRows] = await connection.execute(
+        `SELECT id, referrer_customer_id, referred_customer_id, status
+         FROM customer_referrals WHERE id = ? FOR UPDATE`,
+        [item.id]
+      );
+      const referral = referralRows[0];
+      if (!referral || referral.status !== "pending" || !referral.referred_customer_id) {
+        await connection.rollback();
+        continue;
+      }
+      const [orders] = await connection.execute(
+        `SELECT o.id
+         FROM orders o
+         WHERE o.customer_id = ?
+           AND COALESCE(o.is_test, 0) = 0
+           AND o.order_status = 'delivered'
+           AND o.delivered_at IS NOT NULL
+           AND o.delivered_at <= DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 7 DAY)
+           AND COALESCE(o.refund_needed, 0) = 0
+           AND COALESCE(o.refund_amount, 0) = 0
+           AND (o.payment_status = 'paid' OR LOWER(COALESCE(o.payment_method, '')) = 'cod')
+           AND NOT EXISTS (SELECT 1 FROM returns r WHERE r.order_id = o.id)
+         ORDER BY COALESCE(o.created_at, o.delivered_at) ASC, o.id ASC
+         LIMIT 1 FOR UPDATE`,
+        [referral.referred_customer_id]
+      );
+      if (!orders.length) {
+        await connection.rollback();
+        continue;
+      }
+      const orderId = orders[0].id;
+      await connection.execute(
+        `UPDATE customer_referrals
+         SET status = 'qualified', qualifying_order_id = ?,
+             qualified_at = UTC_TIMESTAMP(3), updated_at = UTC_TIMESTAMP(3)
+         WHERE id = ? AND status = 'pending'`,
+        [orderId, referral.id]
+      );
+      for (const [customerRewardId, role] of [
+        [referral.referrer_customer_id, "referrer"],
+        [referral.referred_customer_id, "referred"]
+      ]) {
+        const referenceKey = `referral:${referral.id}:${role}`;
+        await connection.execute(
+          `INSERT IGNORE INTO customer_referral_rewards
+           (id, referral_id, customer_id, reward_type, reward_amount, status, reference_key)
+           VALUES (?, ?, ?, 'voucher', 200, 'pending', ?)`,
+          [crypto.randomUUID(), referral.id, customerRewardId, referenceKey]
+        );
+      }
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback().catch(() => {});
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+}
+
+// Each customer receives one stable referral code. Qualification is recorded
+// automatically, while voucher issuance remains disabled pending final voucher terms.
 router.get("/referrals", async (req, res, next) => {
   try {
     const customer = await requireCustomer(req, res);
@@ -301,6 +377,7 @@ router.get("/referrals", async (req, res, next) => {
       }
     }
     if (!codes.length) throw new Error("Unable to create a referral code. Please try again.");
+    await qualifyMaturedReferrals(customer.id);
     const [rows] = await pool.execute(
       `SELECT status, attributed_at, qualified_at, rewarded_at
        FROM customer_referrals
@@ -316,6 +393,8 @@ router.get("/referrals", async (req, res, next) => {
         qualifiedAt: parseDate(row.qualified_at),
         rewardedAt: parseDate(row.rewarded_at)
       })),
+      rewardAmount: 200,
+      rewardType: "voucher",
       rewardsEnabled: false
     });
   } catch (error) { return next(error); }
