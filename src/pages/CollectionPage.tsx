@@ -308,14 +308,6 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
 
   const currentCategory = selectedCategorySlug ? categoryMap[selectedCategorySlug] : null;
 
-  const catalogueCategoryBanners = useMemo(
-    () => categories.filter(category => {
-      const banner = categoryMiniBanners[category.id];
-      return Boolean(banner?.enabled && banner.imageUrl?.trim());
-    }),
-    [categories, categoryMiniBanners]
-  );
-
   return (
     <div className="min-h-screen bg-[var(--white)] pb-20 text-[color:var(--body)] font-sans">
       {/* Category Hero / Header */}
@@ -350,40 +342,6 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
           </div>
         </div>
       </section>
-
-      {!currentCategory && catalogueCategoryBanners.length > 0 && (
-        <section className="site-container pt-6 sm:pt-8" aria-label="Browse catalogue by category">
-          <div className="mb-4">
-            <h2 className="font-serif text-xl sm:text-2xl font-normal text-[color:var(--heading)]">Explore by Category</h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {catalogueCategoryBanners.map(category => {
-              const banner = categoryMiniBanners[category.id];
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  onClick={() => updateFilter({ category: category.slug })}
-                  aria-label={`Browse ${category.name}`}
-                  className="group min-w-0 text-left"
-                >
-                  <span className="block overflow-hidden rounded-sm bg-[var(--pill)]">
-                    <img
-                      src={banner.imageUrl}
-                      alt=""
-                      loading="lazy"
-                      className="block aspect-[5/4] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </span>
-                  <span className="mt-2 block text-xs sm:text-sm font-medium text-[color:var(--heading)] group-hover:text-[color:var(--plum)]">
-                    {category.name}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {/* Main Discover Layout */}
       <div className="site-container pt-8">
