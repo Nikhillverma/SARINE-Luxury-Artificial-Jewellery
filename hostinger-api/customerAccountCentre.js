@@ -98,13 +98,17 @@ async function ensureCustomerReviewMediaSchema() {
   await reviewMediaSchemaReady;
 }
 
-router.post("/reviews/media", express.raw({
+router.post("/reviews/media", async (req, res, next) => {
+  const customer = await requireCustomer(req, res);
+  if (!customer) return;
+  req.reviewCustomer = customer;
+  next();
+}, express.raw({
   type: ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"],
   limit: "12mb"
 }), async (req, res, next) => {
   try {
-    const customer = await requireCustomer(req, res);
-    if (!customer) return;
+    const customer = req.reviewCustomer;
     const mimeType = String(req.headers["content-type"] || "").split(";")[0].toLowerCase();
     const isImage = ["image/jpeg", "image/png", "image/webp"].includes(mimeType);
     const isVideo = ["video/mp4", "video/webm"].includes(mimeType);
