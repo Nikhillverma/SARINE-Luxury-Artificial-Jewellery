@@ -39,6 +39,7 @@ import razorpayWebhooksRouter from "./razorpayWebhooks.js";
 import { publicMediaRouter, adminMediaRouter } from "./media.js";
 import { getProductVariants } from "./productVariantSchema.js";
 import { isAllowedBrowserOrigin } from "./adminOriginPolicy.js";
+import { buildAllowedOrigins, normalizeBrowserOrigin } from "./browserOriginConfig.js";
 import { mapPublicProduct } from "./publicProductMapper.js";
 import { parseCatalogueQuery } from "./catalogueQueryPolicy.js";
 import { ensureProductVideoColumn } from "./productVideoSchema.js";
@@ -52,25 +53,7 @@ const app = express();
 app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT || 3000);
 
-const normalizeBrowserOrigin = (value) => String(value || "").trim().replace(/\/+$/, "");
-const allowedOrigins = new Set([
-  "https://lavender-emu-732118.hostingersite.com",
-  "https://www.lavender-emu-732118.hostingersite.com",
-  "http://lavender-emu-732118.hostingersite.com",
-  "http://www.lavender-emu-732118.hostingersite.com",
-  "http://localhost:5173",
-  "http://127.0.0.1:5173"
-]);
-
-// Accept one or more explicitly configured storefront origins. Normalize
-// trailing slashes so a harmless hPanel value formatting difference cannot
-// block every browser request to the API.
-if (process.env.FRONTEND_ORIGIN) {
-  for (const configuredOrigin of process.env.FRONTEND_ORIGIN.split(",")) {
-    const normalized = normalizeBrowserOrigin(configuredOrigin);
-    if (normalized) allowedOrigins.add(normalized);
-  }
-}
+const allowedOrigins = buildAllowedOrigins();
 
 app.use(helmet());
 
