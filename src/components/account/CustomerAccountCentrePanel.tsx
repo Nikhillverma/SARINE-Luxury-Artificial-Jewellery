@@ -30,7 +30,60 @@ const voucherDiscountLabel = (voucher: CustomerVoucherRecord) => voucher.discoun
   ? `${voucher.discountValue}% off`
   : `₹${voucher.discountValue.toLocaleString("en-IN")} off`;
 
-export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; orders: CustomerAccountOrder[]; activeTab?: PanelTab; standalone?: boolean }> = ({ customer, orders, activeTab = "wishlist", standalone = false }) => {
+async function trimReviewVideo(file: File): Promise<Blob> {
+  const sourceUrl = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.preload = "auto";
+  video.playsInline = true;
+  video.src = sourceUrl;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error("This video could not be opened. Try an MP4 or WebM file."));
+    });
+    const duration = Math.min(15, Number.isFinite(video.duration) ? video.duration : 0);
+    if (!duration) throw new Error("The selected video has no readable duration.");
+    const capture = (video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream }).captureStream
+      || (video as HTMLVideoElement & { mozCaptureStream?: () => MediaStream }).mozCaptureStream;
+    if (!capture) throw new Error("Automatic video trimming is not supported in this browser. Please use a recent Chrome or Edge browser.");
+    const stream = capture.call(video);
+    const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+      .find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error("This browser cannot create a supported trimmed video. Please use Chrome or Edge.");
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks: BlobPart[] = [];
+    const result = new Promise<Blob>((resolve, reject) => {
+      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      recorder.onerror = () => reject(new Error("The video could not be trimmed. Try a smaller source video."));
+      recorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+        if (!blob.size) reject(new Error("The trimmed video is empty. Please choose another file."));
+        else resolve(blob);
+      };
+    });
+    video.currentTime = 0;
+    await new Promise<void>((resolve, reject) => {
+      if (video.currentTime === 0 || video.readyState >= 2) resolve();
+      else { video.onseeked = () => resolve(); video.onerror = () => reject(new Error("Unable to seek this video.")); }
+    });
+    recorder.start(250);
+    await video.play();
+    await new Promise<void>((resolve, reject) => {
+      const finish = () => { video.pause(); if (recorder.state !== "inactive") recorder.stop(); resolve(); };
+      const onTime = () => { if (video.currentTime >= duration - 0.08) { video.removeEventListener("timeupdate", onTime); finish(); } };
+      video.addEventListener("timeupdate", onTime);
+      video.onended = finish;
+      video.onerror = () => reject(new Error("Video playback failed while trimming."));
+    });
+    return await result;
+  } finally {
+    video.pause();
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
+export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; orders: CustomerAccountOrder[]; activeTab?: PanelTab; standalone?: boolean; showReviewComposer?: boolean }> = ({ customer, orders, activeTab = "wishlist", standalone = false, showReviewComposer = false }) => {
   const [tab, setTab] = useState<PanelTab>(activeTab);
 
   useEffect(() => {
@@ -57,6 +110,11 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState("");
   const [reviewComment, setReviewComment] = useState("");
+  const [reviewImages, setReviewImages] = useState<File[]>([]);
+  const [trimmedVideo, setTrimmedVideo] = useState<Blob | null>(null);
+  const [trimmedVideoPreview, setTrimmedVideoPreview] = useState("");
+  const [mediaProcessing, setMediaProcessing] = useState(false);
+  const [editingReviewId, setEditingReviewId] = useState("");
   const [saving, setSaving] = useState(false);
   const [timelineOrder, setTimelineOrder] = useState("");
   const [timeline, setTimeline] = useState<Awaited<ReturnType<typeof customerAccountService.getOrderTimeline>> | null>(null);
@@ -91,14 +149,52 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
   const eligibleItems = orders.filter(order => order.orderStatus === "delivered" && Boolean(order.deliveredAt))
     .flatMap(order => order.lines.filter(line => Boolean(line.productId)).map(line => ({ order, line, key: order.id + ":" + line.productId })));
 
+  const resetReviewComposer = () => {
+    if (trimmedVideoPreview) URL.revokeObjectURL(trimmedVideoPreview);
+    setReviewKey(""); setReviewTitle(""); setReviewComment(""); setRating(5);
+    setReviewImages([]); setTrimmedVideo(null); setTrimmedVideoPreview(""); setEditingReviewId("");
+  };
+
+  const chooseReviewVideo = async (file?: File) => {
+    if (!file) return;
+    setMediaProcessing(true); setError("");
+    try {
+      const trimmed = await trimReviewVideo(file);
+      if (trimmed.size > 12 * 1024 * 1024) throw new Error("The first 15 seconds are larger than 12 MB. Choose a lower-resolution or lower-bitrate source video.");
+      if (trimmedVideoPreview) URL.revokeObjectURL(trimmedVideoPreview);
+      setTrimmedVideo(trimmed);
+      setTrimmedVideoPreview(URL.createObjectURL(trimmed));
+      setNotice("The video has been trimmed from the beginning to a maximum of 15 seconds. Shorter videos keep their original duration.");
+    } catch (err) { setTrimmedVideo(null); setTrimmedVideoPreview(""); setError(err instanceof Error ? err.message : "Unable to trim this video."); }
+    finally { setMediaProcessing(false); }
+  };
+
   const submitReview = async (order: CustomerAccountOrder, productId: string) => {
     setSaving(true); setError(""); setNotice("");
     try {
-      await customerAccountService.submitReview({ orderNumber: order.orderNumber, productId, rating, title: reviewTitle.trim(), comment: reviewComment.trim() });
-      setNotice("Your verified-purchase review has been submitted for moderation.");
-      setReviewKey(""); setReviewTitle(""); setReviewComment(""); setRating(5);
+      const imageIds: string[] = [];
+      for (const file of reviewImages) imageIds.push((await customerAccountService.uploadReviewMedia(file)).id);
+      const videoId = trimmedVideo ? (await customerAccountService.uploadReviewMedia(trimmedVideo)).id : undefined;
+      await customerAccountService.submitReview({ orderNumber: order.orderNumber, productId, rating, title: reviewTitle.trim(), comment: reviewComment.trim(), imageIds, videoId });
+      setNotice("Your verified-purchase review is now published.");
+      resetReviewComposer();
       await refreshReviews();
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to submit your review."); }
+    finally { setSaving(false); }
+  };
+
+  const beginEditReview = (review: CustomerReviewRecord) => {
+    setEditingReviewId(review.id); setRating(review.rating); setReviewTitle(review.title); setReviewComment(review.comment);
+    setReviewKey("edit:" + review.id);
+  };
+
+  const saveReviewEdit = async (reviewId: string) => {
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await customerAccountService.updateReview(reviewId, { rating, title: reviewTitle.trim(), comment: reviewComment.trim() });
+      setNotice("Your review has been updated. The original 15-day editing deadline remains unchanged.");
+      resetReviewComposer(); await refreshReviews();
+    } catch (err) { setError(err instanceof Error ? err.message : "Unable to update your review."); }
     finally { setSaving(false); }
   };
 
@@ -195,21 +291,44 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
 
       {tab === "reviews" && <div className="pt-5 space-y-4">
         <div className="flex justify-between items-center gap-3"><h3 className="font-serif text-xl text-[var(--plum)]">Your product reviews</h3><button type="button" onClick={() => void refreshReviews().catch(e => setError(e.message))} className="text-xs underline">Refresh</button></div>
-        {reviews.map(review => <article key={review.id} className="border border-[var(--border)] p-4"><div className="flex justify-between gap-2"><strong className="text-sm">{review.title}</strong><span className="text-xs capitalize">{review.status}</span></div><p className="mt-1 text-xs">{review.comment}</p><div className="mt-2 flex items-center gap-1 text-[var(--gold)]">{Array.from({length:review.rating},(_,i)=><Star key={i} size={12} fill="currentColor"/>)}</div>{review.adminReply && <p className="mt-2 text-xs">SARINE reply: {review.adminReply}</p>}</article>)}
-        <h4 className="font-serif text-base">Eligible delivered products</h4>
+        {reviews.map(review => <article key={review.id} className="border border-[var(--border)] p-4">
+          <div className="flex justify-between gap-2"><strong className="text-sm">{review.title}</strong><span className="text-xs">{review.status === "approved" ? "Published" : "Not published"}</span></div>
+          <p className="mt-1 text-xs">{review.comment}</p>
+          <div className="mt-2 flex items-center gap-1 text-[var(--gold)]">{Array.from({length:review.rating},(_,i)=><Star key={i} size={12} fill="currentColor"/>)}</div>
+          {review.imageUrls?.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{review.imageUrls.map(url => <img key={url} src={url.startsWith("/api/") ? url : url} alt="Your review upload" className="h-20 w-20 rounded object-cover"/>)}</div>}
+          {review.videoUrls?.map(url => <video key={url} src={url} controls playsInline className="mt-3 max-h-56 w-full rounded bg-black"/>)}
+          {review.adminReply && <p className="mt-2 text-xs">SARINE reply: {review.adminReply}</p>}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[color:var(--muted)]">
+            <span>{review.editable ? "Editable until " + dateLabel(review.editUntil) : "Editing period ended"}</span>
+            {review.editable && <button type="button" onClick={() => beginEditReview(review)} className="underline">Edit review</button>}
+          </div>
+          {editingReviewId === review.id && reviewKey === "edit:" + review.id && <div className="mt-3 space-y-2">
+            <select value={rating} onChange={e => setRating(Number(e.target.value))} className="w-full border p-2 text-sm">{[5,4,3,2,1].map(v=><option key={v} value={v}>{v} / 5 stars</option>)}</select>
+            <input value={reviewTitle} onChange={e => setReviewTitle(e.target.value)} maxLength={160} className="w-full border p-2 text-sm" aria-label="Review title"/>
+            <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} minLength={10} maxLength={4000} className="w-full border p-2 text-sm" aria-label="Review text"/>
+            <div className="flex gap-2"><button type="button" disabled={saving || reviewTitle.trim().length < 3 || reviewComment.trim().length < 10} onClick={() => void saveReviewEdit(review.id)} className="px-4 py-2 bg-[var(--plum)] text-white text-xs disabled:opacity-50">{saving ? "Saving…" : "Save changes"}</button><button type="button" onClick={resetReviewComposer} className="px-4 py-2 border text-xs">Cancel</button></div>
+          </div>}
+        </article>)}
+        {showReviewComposer && <>
+        <h4 className="font-serif text-base">Delivered products eligible for review</h4>
         {eligibleItems.map(({order,line,key}) => {
           const existing = reviews.some(review => review.orderId === order.id && review.productId === line.productId);
           return <article key={key} className="border border-[var(--border)] p-4">
-            <div className="flex justify-between gap-2"><div><p className="text-sm">{line.name}</p><p className="text-[11px]">Order {order.orderNumber}</p></div>{existing ? <span className="text-xs">Submitted</span> : <button type="button" onClick={() => setReviewKey(reviewKey === key ? "" : key)} className="text-xs underline">Write review</button>}</div>
+            <div className="flex justify-between gap-2"><div><p className="text-sm">{line.name}</p><p className="text-[11px]">Order {order.orderNumber}</p></div>{existing ? <span className="text-xs">Review submitted</span> : <button type="button" onClick={() => { resetReviewComposer(); setReviewKey(key); }} className="text-xs underline">Rate & Review</button>}</div>
             {reviewKey === key && !existing && <div className="mt-3 space-y-2">
               <select value={rating} onChange={e => setRating(Number(e.target.value))} className="w-full border p-2 text-sm">{[5,4,3,2,1].map(v=><option key={v} value={v}>{v} / 5 stars</option>)}</select>
               <input value={reviewTitle} onChange={e => setReviewTitle(e.target.value)} placeholder="Review title" maxLength={160} className="w-full border p-2 text-sm"/>
               <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} placeholder="Your experience" minLength={10} maxLength={4000} className="w-full border p-2 text-sm"/>
-              <button type="button" disabled={saving || reviewTitle.trim().length < 3 || reviewComment.trim().length < 10} onClick={() => void submitReview(order,line.productId)} className="px-4 py-2 bg-[var(--plum)] text-white text-xs disabled:opacity-50">{saving ? "Submitting…" : "Submit review"}</button>
+              <div><label className="block text-xs mb-1">Photos (up to 3, 2 MB each)</label><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const files = Array.from(e.target.files || []); if (files.length + reviewImages.length > 3) setError("You can add up to 3 photos."); else if (files.some(file => file.size > 2 * 1024 * 1024)) setError("Each photo must be no larger than 2 MB."); else setReviewImages(current => [...current, ...files]); e.currentTarget.value = ""; }} className="w-full text-xs"/></div>
+              {reviewImages.length > 0 && <p className="text-[11px]">{reviewImages.map(file => file.name).join(", ")}</p>}
+              <div><label className="block text-xs mb-1">Video (first 15 seconds are trimmed automatically)</label><input type="file" accept="video/mp4,video/webm" disabled={mediaProcessing || saving} onChange={e => { void chooseReviewVideo(e.target.files?.[0]); e.currentTarget.value = ""; }} className="w-full text-xs"/>{mediaProcessing && <p className="text-[11px]">Trimming video from the beginning…</p>}</div>
+              {trimmedVideoPreview && <div><video src={trimmedVideoPreview} controls playsInline className="max-h-56 w-full rounded bg-black"/><button type="button" onClick={() => { URL.revokeObjectURL(trimmedVideoPreview); setTrimmedVideoPreview(""); setTrimmedVideo(null); }} className="mt-1 text-xs underline">Remove video</button><p className="text-[11px]">Preview the trimmed clip before submitting. Maximum trimmed file size: 12 MB.</p></div>}
+              <button type="button" disabled={saving || mediaProcessing || reviewTitle.trim().length < 3 || reviewComment.trim().length < 10} onClick={() => void submitReview(order,line.productId)} className="px-4 py-2 bg-[var(--plum)] text-white text-xs disabled:opacity-50">{saving ? "Publishing…" : "Submit review"}</button>
             </div>}
           </article>;
         })}
-        <p className="text-[11px] text-[color:var(--muted)]">Reviews are accepted only after the server confirms delivery and are held for moderation.</p>
+        <p className="text-[11px] text-[color:var(--muted)]">Only products in delivered orders can be reviewed. New reviews publish immediately. You can edit your review for 15 days from its original submission.</p>
+        </>}
       </div>}
 
       {tab === "rewards" && <div className="pt-5 space-y-5">

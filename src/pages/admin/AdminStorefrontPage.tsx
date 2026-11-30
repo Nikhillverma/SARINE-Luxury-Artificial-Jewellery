@@ -39,7 +39,7 @@ export const AdminStorefrontPage: React.FC = () => {
   const bannerLoadRequest = useRef(0);
   useEffect(() => { setEditingId(null); setForm(emptyForm); setFile(null); setMessage(""); setError(""); }, [homepageCollection]);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
-  const [reviewStatus, setReviewStatus] = useState("pending");
+  const [reviewStatus, setReviewStatus] = useState("all");
   const [reviewReplies, setReviewReplies] = useState<Record<string,string>>({});
   const [announcement, setAnnouncement] = useState("");
   const [publishedAnnouncement, setPublishedAnnouncement] = useState<AnnouncementSettings>({ message: "", active: false, trustMessages: [] });
@@ -196,13 +196,13 @@ export const AdminStorefrontPage: React.FC = () => {
     catch (e) { setError(e instanceof Error ? e.message : "Could not reorder banners."); }
     finally { setBusy(false); }
   };
-  const moderateReview = async (review: ProductReview, status: "approved" | "rejected") => {
+  const saveReviewReply = async (review: ProductReview) => {
     setBusy(true); setError(""); setMessage("");
     try {
-      await hostingerStorefrontService.moderateReview(review.id, status, reviewReplies[review.id] || "");
-      setMessage(status === "approved" ? "Review approved and visible on its product page." : "Review rejected and hidden from customers.");
+      await hostingerStorefrontService.saveReviewReply(review.id, reviewReplies[review.id] ?? review.adminReply ?? "");
+      setMessage("Public review reply saved.");
       await loadReviews(reviewStatus);
-    } catch (e) { setError(e instanceof Error ? e.message : "Review moderation failed."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Review reply could not be saved."); }
     finally { setBusy(false); }
   };
 
@@ -328,8 +328,8 @@ export const AdminStorefrontPage: React.FC = () => {
       {activeSection === "reviews" && (
         <div className="space-y-5">
         <section id="reviews" className="scroll-mt-24 bg-white border rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-[#2C1838]">Customer Ratings & Feedback</h2><p className="text-xs text-gray-500">Only delivered-order reviews are accepted. Approve reviews before they appear publicly.</p></div><div className="flex gap-2"><select value={reviewStatus} onChange={e=>{setReviewStatus(e.target.value);void loadReviews(e.target.value);}} className="border rounded-lg p-2 text-xs"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All reviews</option></select><button onClick={()=>void loadReviews()} className="border rounded-lg px-3 py-2 text-xs">Refresh</button></div></div>
-        {reviews.length===0 ? <p className="text-sm text-gray-500">No reviews found in this view.</p> : <div className="space-y-3">{reviews.map(review=><article key={review.id} className="border rounded-xl p-4 space-y-2"><div className="flex flex-wrap justify-between gap-2"><div><p className="font-medium text-sm">{review.productName || review.productId}</p><p className="text-xs text-gray-500">{review.name} · {review.email} · Order {review.orderNumber || "—"}</p></div><span className="text-xs capitalize">{review.status} · {"★".repeat(review.rating)}</span></div>{review.title && <p className="font-medium text-sm">{review.title}</p>}<p className="text-sm text-gray-700 whitespace-pre-wrap">{review.comment}</p>{review.imageUrls?.length > 0 && <div className="flex flex-wrap gap-2">{review.imageUrls.map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Customer review photo ${index+1}`} loading="lazy" className="h-20 w-20 rounded-lg border object-cover" /></a>)}</div>}<label className="block text-xs text-gray-500">Admin reply (optional)<textarea value={reviewReplies[review.id] ?? review.adminReply ?? ""} maxLength={1000} rows={2} onChange={e=>setReviewReplies({...reviewReplies,[review.id]:e.target.value})} className="mt-1 w-full border rounded-lg p-2 text-sm" placeholder="Write a response to the customer" /></label><div className="flex flex-wrap gap-2"><button disabled={busy || review.status==="approved"} onClick={()=>void moderateReview(review,"approved")} className="rounded-lg bg-[#563568] text-white px-3 py-2 text-xs disabled:opacity-50">Approve & publish</button><button disabled={busy || review.status==="rejected"} onClick={()=>void moderateReview(review,"rejected")} className="rounded-lg border border-red-200 text-red-700 px-3 py-2 text-xs disabled:opacity-50">Reject</button></div></article>)}</div>}
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-[#2C1838]">Customer Ratings & Feedback</h2><p className="text-xs text-gray-500">New reviews from delivered orders are published automatically.</p></div><div className="flex gap-2"><select value={reviewStatus} onChange={e=>{setReviewStatus(e.target.value);void loadReviews(e.target.value);}} className="border rounded-lg p-2 text-xs"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All reviews</option></select><button onClick={()=>void loadReviews()} className="border rounded-lg px-3 py-2 text-xs">Refresh</button></div></div>
+        {reviews.length===0 ? <p className="text-sm text-gray-500">No reviews found in this view.</p> : <div className="space-y-3">{reviews.map(review=><article key={review.id} className="border rounded-xl p-4 space-y-2"><div className="flex flex-wrap justify-between gap-2"><div><p className="font-medium text-sm">{review.productName || review.productId}</p><p className="text-xs text-gray-500">{review.name} · {review.email} · Order {review.orderNumber || "—"}</p></div><span className="text-xs capitalize">{review.status} · {"★".repeat(review.rating)}</span></div>{review.title && <p className="font-medium text-sm">{review.title}</p>}<p className="text-sm text-gray-700 whitespace-pre-wrap">{review.comment}</p>{review.imageUrls?.length > 0 && <div className="flex flex-wrap gap-2">{review.imageUrls.map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Customer review photo ${index+1}`} loading="lazy" className="h-20 w-20 rounded-lg border object-cover" /></a>)}</div>}{review.videoUrls?.map(url=><video key={url} src={url} controls playsInline preload="metadata" className="max-h-56 w-full rounded-lg bg-black" />)}<label className="block text-xs text-gray-500">Admin reply (optional)<textarea value={reviewReplies[review.id] ?? review.adminReply ?? ""} maxLength={1000} rows={2} onChange={e=>setReviewReplies({...reviewReplies,[review.id]:e.target.value})} className="mt-1 w-full border rounded-lg p-2 text-sm" placeholder="Write a response to the customer" /></label><div className="flex flex-wrap gap-2"><button disabled={busy} onClick={()=>void saveReviewReply(review)} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-50">Save public reply</button></div></article>)}</div>}
       </section>
         </div>
       )}

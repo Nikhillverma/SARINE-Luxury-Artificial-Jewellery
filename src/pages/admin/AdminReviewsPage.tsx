@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { hostingerStorefrontService, type ProductReview } from '../../services/hostinger/hostingerStorefrontService';
-import { Check, Download, Image as ImageIcon, MessageSquare, RefreshCw, Search, Star, X, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { Download, Image as ImageIcon, MessageSquare, RefreshCw, Search, Star, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 
 type ReviewFilter = 'pending' | 'approved' | 'rejected' | 'all';
 type SortMode = 'newest' | 'oldest' | 'highest' | 'lowest';
@@ -118,32 +118,16 @@ export const AdminReviewsPage: React.FC = () => {
 
   useEffect(() => { setPage(1); }, [filter, ratingFilter, verifiedFilter, dateFrom, dateTo, search, sort]);
 
-  const moderate = async (review: ProductReview, status: ProductReview['status']) => {
-    if (status !== review.status) {
-      const message = status === 'approved'
-        ? 'Approve this customer review? It may become visible on the public product page.'
-        : status === 'rejected'
-          ? 'Reject this customer review? It will remain hidden from the storefront.'
-          : 'Return this review to pending moderation?';
-      if (!window.confirm(message)) return;
-    }
-    setSavingId(review.id);
-    setError('');
-    setNotice('');
+  const saveReply = async (review: ProductReview) => {
+    setSavingId(review.id); setError(''); setNotice('');
     try {
       const reply = (replies[review.id] || '').trim();
-      await hostingerStorefrontService.moderateReview(review.id, status, reply);
-      setReviews(current => current.map(item => item.id === review.id
-        ? { ...item, status, adminReply: reply }
-        : item));
-      setNotice(status === 'approved' ? 'Review approved. It is now eligible to appear on its product page.'
-        : status === 'rejected' ? 'Review rejected and kept off the storefront.'
-        : 'Review and reply saved.');
+      await hostingerStorefrontService.saveReviewReply(review.id, reply);
+      setReviews(current => current.map(item => item.id === review.id ? { ...item, adminReply: reply } : item));
+      setNotice('Public reply saved.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The review could not be updated.');
-    } finally {
-      setSavingId(null);
-    }
+      setError(err instanceof Error ? err.message : 'The reply could not be saved.');
+    } finally { setSavingId(null); }
   };
 
   const resetFilters = () => {
@@ -248,7 +232,7 @@ export const AdminReviewsPage: React.FC = () => {
           <div className="rounded-2xl border border-[#EADFF0] bg-white p-10 text-center">
             <MessageSquare size={28} className="mx-auto mb-3 text-[#B69ACF]"/>
             <h2 className="font-serif text-lg text-[#2C1838]">No matching reviews</h2>
-            <p className="mt-1 text-xs text-[#8E769E]">{reviews.length ? 'Try adjusting your search or filters.' : 'Customer reviews submitted from product pages will appear here for moderation.'}</p>
+            <p className="mt-1 text-xs text-[#8E769E]">{reviews.length ? 'Try adjusting your search or filters.' : 'Reviews from delivered customer orders appear here automatically.'}</p>
             {reviews.length > 0 && <button type="button" onClick={resetFilters} className="mt-3 min-h-10 rounded-lg bg-[#563568] px-4 text-xs text-white">Clear filters</button>}
           </div>
         ) : (
@@ -286,6 +270,7 @@ export const AdminReviewsPage: React.FC = () => {
                     ))}
                   </div>
                 )}
+                {review.videoUrls?.map(url => <video key={url} src={url} controls playsInline preload="metadata" className="max-h-64 w-full rounded-xl bg-black" aria-label="Customer review video"/>)}
 
                 <div className="space-y-2 border-t border-[#F0E8F3] pt-4">
                   <label className="block text-[11px] font-semibold text-[#5D5068]" htmlFor={`review-reply-${review.id}`}>Public admin reply (optional)</label>
@@ -296,17 +281,9 @@ export const AdminReviewsPage: React.FC = () => {
                   <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                     <span className="text-[10px] text-[#9E8AA8]">{(replies[review.id] || '').length}/1000 characters</span>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => void moderate(review, review.status)} disabled={savingId === review.id}
+                      <button type="button" onClick={() => void saveReply(review)} disabled={savingId === review.id}
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E7DCEB] px-3 text-xs text-[#563568] disabled:opacity-50">
                         <MessageSquare size={13}/> Save reply
-                      </button>
-                      <button type="button" onClick={() => void moderate(review, 'rejected')} disabled={savingId === review.id || review.status === 'rejected'}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-xs text-red-700 disabled:opacity-50">
-                        <X size={13}/> Reject
-                      </button>
-                      <button type="button" onClick={() => void moderate(review, 'approved')} disabled={savingId === review.id || review.status === 'approved'}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#563568] px-3 text-xs text-white disabled:opacity-50">
-                        <Check size={13}/> Approve & publish
                       </button>
                     </div>
                   </div>

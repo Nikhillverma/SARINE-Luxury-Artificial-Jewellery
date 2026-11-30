@@ -49,6 +49,7 @@ interface CustomerReview {
   comment: string;
   verified: boolean;
   imageUrls: string[];
+  videoUrls: string[];
 }
 
 const PINCODE_STORAGE_KEY = 'sarine_last_pincode';
@@ -110,20 +111,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
 
   // Customer Reviews
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
-  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
-  const [newReviewRating, setNewReviewRating] = useState(5);
-  const [newReviewName, setNewReviewName] = useState('');
-  const [newReviewEmail, setNewReviewEmail] = useState('');
-  const [newReviewOrderNumber, setNewReviewOrderNumber] = useState('');
-  const [reviewMessage, setReviewMessage] = useState('');
-  const [reviewError, setReviewError] = useState('');
   const [reviewCount, setReviewCount] = useState(0);
   const [reviewAverage, setReviewAverage] = useState(0);
-  const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [newReviewTitle, setNewReviewTitle] = useState('');
-  const [newReviewComment, setNewReviewComment] = useState('');
-  const [newReviewImages, setNewReviewImages] = useState<File[]>([]);
-  const [newReviewImagePreviews, setNewReviewImagePreviews] = useState<string[]>([]);
 
   // Fetch the primary product first. Reviews, recommendations and category
   // breadcrumbs are secondary and must never hold the product page behind a
@@ -282,51 +271,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
       setShareToast(true);
       setTimeout(() => setShareToast(false), 3000);
     }
-  };
-
-  const handleReviewImageSelection = (files: FileList | null) => {
-    const selected = Array.from(files || []);
-    if (!selected.length) return;
-    if (selected.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
-      setReviewError("Product photos must be JPEG, PNG or WebP images.");
-      return;
-    }
-
-    // Add newly selected photos instead of replacing the previous selection.
-    // Customers can choose photos in multiple passes, up to the three-photo limit.
-    const additions = selected.filter(file =>
-      !newReviewImages.some(existing =>
-        existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified
-      )
-    );
-    if (newReviewImages.length + additions.length > 3) {
-      setReviewError("You can attach up to 3 product photos. Remove a photo before adding another.");
-      return;
-    }
-    setNewReviewImages(current => [...current, ...additions]);
-    setNewReviewImagePreviews(current => [...current, ...additions.map(file => URL.createObjectURL(file))]);
-    setReviewError("");
-  };
-
-  const handleAddReview = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!product) return;
-    setReviewSubmitting(true); setReviewError(""); setReviewMessage("");
-    try {
-      const imageIds = await Promise.all(newReviewImages.map(file => hostingerStorefrontService.uploadReviewImage(file)));
-      const result = await hostingerStorefrontService.submitReview(product.id, {
-        name: newReviewName.trim(), email: newReviewEmail.trim(), orderNumber: newReviewOrderNumber.trim(),
-        rating: newReviewRating, title: newReviewTitle.trim(), comment: newReviewComment.trim(), imageIds
-      });
-      setReviewMessage(result.message);
-      setNewReviewName(''); setNewReviewEmail(''); setNewReviewOrderNumber('');
-      setNewReviewTitle(''); setNewReviewComment('');
-      newReviewImagePreviews.forEach(url => URL.revokeObjectURL(url));
-      setNewReviewImages([]); setNewReviewImagePreviews([]);
-      setIsReviewModalOpen(false);
-    } catch (error) {
-      setReviewError(error instanceof Error ? error.message : "Your review could not be submitted.");
-    } finally { setReviewSubmitting(false); }
   };
 
   const resolvedImages = useMemo<string[]>(() => {
@@ -850,7 +794,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
           </div>
         </div>
 
-        {reviewMessage && <p role="status" className="mt-4 text-sm text-emerald-700">{reviewMessage}</p>}
         {/* Customer Reviews Section */}
         <section id="reviews" className="mt-14 bg-white p-6 sm:p-10 border border-[var(--border)] rounded-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border)]">
@@ -863,17 +806,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
               </h2>
             </div>
 
-            <button
-              onClick={() => setIsReviewModalOpen(true)}
-              className="px-5 py-2.5 bg-[var(--plum)] text-[color:var(--white)] hover:bg-[var(--gold)] text-xs font-medium rounded-xs transition-colors cursor-pointer self-start sm:self-auto"
-            >
-              Write a Review
-            </button>
           </div>
 
           {/* Review List */}
           <div className="divide-y divide-[var(--border)]">
-            {reviews.length === 0 && <p className="py-6 text-sm text-[color:var(--body)]">No approved reviews yet. If you have received this piece, share your experience after delivery.</p>}
+            {reviews.length === 0 && <p className="py-6 text-sm text-[color:var(--body)]">No customer reviews yet.</p>}
             {reviews.map((rev) => (
               <div key={rev.id} className="py-6 first:pt-4 last:pb-0 space-y-2">
                 <div className="flex items-center justify-between">
@@ -897,6 +834,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
                 <h4 className="font-serif text-sm font-medium text-[color:var(--heading)]">{rev.title}</h4>
                 <p className="text-xs sm:text-sm text-[color:var(--body)] leading-relaxed">{rev.comment}</p>
                 {rev.imageUrls?.length > 0 && <div className="flex flex-wrap gap-2 pt-2">{rev.imageUrls.map((url, index) => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Customer photo ${index + 1} of ${product.name}`} loading="lazy" className="h-20 w-20 sm:h-24 sm:w-24 rounded-md border border-[var(--border)] object-cover" /></a>)}</div>}
+                {rev.videoUrls?.map(url => <video key={url} src={url} controls playsInline preload="metadata" className="mt-2 max-h-64 w-full rounded-md bg-black" aria-label={`Customer review video for ${product.name}`} />)}
               </div>
             ))}
           </div>
@@ -924,114 +862,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
           </section>
         )}
       </div>
-
-      {/* Write Review Modal */}
-      {isReviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            onClick={() => setIsReviewModalOpen(false)}
-            className="fixed inset-0 bg-[var(--heading)] backdrop-blur-xs"
-          />
-          <div className="relative bg-white w-full max-w-md p-6 border border-[var(--border)] rounded-xs shadow-2xl z-10 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-              <h3 className="font-serif text-lg text-[color:var(--body)]">Review this Piece</h3>
-              <button onClick={() => setIsReviewModalOpen(false)} className="text-[color:var(--body)] hover:text-[color:var(--body)]">
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddReview} className="mt-4 space-y-4 text-xs font-sans">
-              <div>
-                <label className="block text-[color:var(--body)] mb-1">Your Rating</label>
-                <div className="flex gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      type="button"
-                      key={star}
-                      onClick={() => setNewReviewRating(star)}
-                      className="cursor-pointer"
-                    >
-                      <Star
-                        size={20}
-                        className={star <= newReviewRating ? 'text-[color:var(--gold)] fill-[var(--gold)]' : 'text-[color:var(--border)]'}
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[color:var(--body)] mb-1">Your Name</label>
-                <input
-                  type="text"
-                  required
-                  value={newReviewName}
-                  onChange={(e) => setNewReviewName(e.target.value)}
-                  placeholder="e.g. Radhika V."
-                  className="w-full p-2 bg-[var(--tint)] border border-[var(--border)] rounded-xs focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[color:var(--body)] mb-1">Checkout Email</label>
-                <input type="email" required value={newReviewEmail} onChange={e=>setNewReviewEmail(e.target.value)} placeholder="Email used for your order" className="w-full p-2 bg-[var(--tint)] border border-[var(--border)] rounded-xs focus:outline-none" />
-              </div>
-              <div>
-                <label className="block text-[color:var(--body)] mb-1">Order Number</label>
-                <input required value={newReviewOrderNumber} onChange={e=>setNewReviewOrderNumber(e.target.value)} placeholder="e.g. SAR-000123" className="w-full p-2 bg-[var(--tint)] border border-[var(--border)] rounded-xs focus:outline-none" />
-              </div>
-              <div>
-                <label className="block text-[color:var(--body)] mb-1">Review Headline</label>
-                <input
-                  type="text"
-                  value={newReviewTitle}
-                  onChange={(e) => setNewReviewTitle(e.target.value)}
-                  placeholder="e.g. Stunning kundan detailing"
-                  className="w-full p-2 bg-[var(--tint)] border border-[var(--border)] rounded-xs focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[color:var(--body)] mb-1">Product Photos (optional, up to 3)</label>
-                <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={reviewSubmitting || newReviewImages.length >= 3} onChange={e => { handleReviewImageSelection(e.target.files); e.currentTarget.value = ""; }} className="block w-full text-xs file:mr-3 file:rounded-md file:border-0 file:bg-[var(--tint)] file:px-3 file:py-2 file:text-xs file:text-[color:var(--plum)] disabled:opacity-50" />
-                <p className="mt-1 text-[11px] text-[color:var(--body)]">Add up to 3 photos. You can select several together or use Choose Files again to add more. JPEG, PNG or WebP.</p>
-                {newReviewImagePreviews.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{newReviewImagePreviews.map((url, index) => <div key={url} className="relative"><img src={url} alt={`Selected customer photo ${index + 1}`} className="h-20 w-20 rounded-md border border-[var(--border)] object-cover" /><button type="button" onClick={() => { const files = newReviewImages.filter((_, i) => i !== index); const urls = newReviewImagePreviews.filter((_, i) => i !== index); URL.revokeObjectURL(url); setNewReviewImages(files); setNewReviewImagePreviews(urls); }} className="absolute -right-2 -top-2 rounded-full bg-white border px-1.5 py-0.5 text-xs" aria-label={`Remove photo ${index + 1}`}>×</button></div>)}</div>}
-              </div>
-
-              <div>
-                <label className="block text-[color:var(--body)] mb-1">Detailed Feedback</label>
-                <textarea
-                  required
-                  rows={3}
-                  value={newReviewComment}
-                  onChange={(e) => setNewReviewComment(e.target.value)}
-                  placeholder="Tell other jewellery lovers about the fit, finish, and comfort..."
-                  className="w-full p-2 bg-[var(--tint)] border border-[var(--border)] rounded-xs focus:outline-none resize-none"
-                />
-              </div>
-
-              {reviewError && <p role="alert" className="text-xs text-red-700">{reviewError}</p>}
-              <p className="text-[11px] text-[color:var(--body)]">Only customers with a delivered order containing this product can submit a verified review. Reviews appear after SARINE moderation.</p>
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsReviewModalOpen(false)}
-                  className="px-4 py-2 border border-[var(--border)] text-[color:var(--body)] rounded-xs hover:bg-[var(--tint)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={reviewSubmitting}
-                  className="px-5 py-2 bg-[var(--plum)] text-[color:var(--white)] hover:bg-[var(--gold)] font-medium rounded-xs transition-colors disabled:opacity-50"
-                >
-                  {reviewSubmitting ? "Submitting…" : "Submit Review"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Size Guide Modal */}
       {isSizeGuideOpen && (

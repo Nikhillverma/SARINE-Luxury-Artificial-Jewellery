@@ -286,8 +286,8 @@ export const hostingerStorefrontService = {
     const result = await request<{ reviews: ProductReview[] }>(`/admin/storefront/reviews?status=${encodeURIComponent(status)}`);
     return { reviews: result.reviews.map(mapReviewMedia) };
   },
-  moderateReview: (id: string, status: "pending" | "approved" | "rejected", adminReply: string) =>
-    request<{ success: boolean }>(`/admin/storefront/reviews/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status, adminReply }) })
+  saveReviewReply: (id: string, adminReply: string) =>
+    request<{ success: boolean }>(`/admin/storefront/reviews/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ adminReply }) })
 };
 
 export interface EditorialContent {
@@ -302,7 +302,7 @@ export interface EditorialContent {
 export interface EditorialSchedule { startsAtUtc: string; endsAtUtc: string | null; }
 export type EditorialScheduleStatus = "none" | "scheduled" | "published" | "expired";
 function mapReviewMedia(review: ProductReview): ProductReview {
-  return { ...review, imageUrls: (review.imageUrls || []).map(url => url.startsWith("/api/media/") ? `${API_BASE}${url.slice(4)}` : url) };
+  return { ...review, imageUrls: (review.imageUrls || []).map(url => url.startsWith("/api/media/") ? `${API_BASE}${url.slice(4)}` : url), videoUrls: (review.videoUrls || []).map(url => url.startsWith("/api/media/") ? `${API_BASE}${url.slice(4)}` : url) };
 }
 
 export interface ProductReview {
@@ -320,5 +320,6 @@ export interface ProductReview {
   orderNumber?: string;
   productName?: string;
   imageUrls: string[];
+  videoUrls: string[];
 }
 
