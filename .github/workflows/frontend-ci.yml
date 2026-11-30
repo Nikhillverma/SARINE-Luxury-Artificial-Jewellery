@@ -1,6 +1,17 @@
 name: SARINE frontend CI
 
 on:
+  push:
+    branches:
+      - feat/category-mini-banner-drafts-preview
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "vite.config.ts"
+      - ".github/workflows/frontend-ci.yml"
   pull_request:
     branches:
       - hostinger-migration
