@@ -1,15 +1,7 @@
 import type { Category } from '../../types/category';
+import { getHostingerApiBase } from "../hostingerApiConfig";
 import type { ICategoryService } from '../interfaces';
 
-function resolveApiBase(): string {
-  if (import.meta.env.VITE_HOSTINGER_API_BASE_URL) {
-    return import.meta.env.VITE_HOSTINGER_API_BASE_URL.replace(/\/+$/, '');
-  }
-  if (import.meta.env.DEV) {
-    return '/api';
-  }
-  return 'https://lavender-goldfish-844589.hostingersite.com/api';
-}
 
 interface CategoriesResponse {
   categories: Category[];
@@ -20,7 +12,7 @@ interface CategoryResponse {
 }
 
 async function request<T>(path: string): Promise<T> {
-  const apiBase = resolveApiBase();
+  const apiBase = getHostingerApiBase();
   const response = await fetch(`${apiBase}${path}`);
 
   if (!response.ok) {
