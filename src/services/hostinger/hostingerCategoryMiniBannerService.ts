@@ -11,7 +11,7 @@ export interface CategoryMiniBanner {
 }
 export type CategoryMiniBannerMap = Record<string, CategoryMiniBanner>;
 
-const API_BASE = (import.meta.env.VITE_HOSTINGER_API_BASE_URL || (import.meta.env.DEV ? '/api' : 'https://lavender-goldfish-844589.hostingersite.com/api')).replace(/\\/+$/, '');
+const API_BASE = (import.meta.env.VITE_HOSTINGER_API_BASE_URL || (import.meta.env.DEV ? '/api' : 'https://lavender-goldfish-844589.hostingersite.com/api')).replace(/\/+$/, '');
 const ADMIN_PATH = '/admin/storefront/category-mini-banners';
 const PUBLIC_PATH = '/storefront/category-mini-banners';
 
