@@ -140,7 +140,9 @@ export const customerAccountService = {
     });
   },
   async getReviews() {
-    return accountRequest<{ reviews: CustomerReviewRecord[] }>("reviews");
+    const result = await accountRequest<{ reviews: CustomerReviewRecord[] }>("reviews");
+    const resolve = (url: string) => url.startsWith("/api/media/") ? `${API_BASE}${url.slice(4)}` : url;
+    return { reviews: result.reviews.map(review => ({ ...review, imageUrls: (review.imageUrls || []).map(resolve), videoUrls: (review.videoUrls || []).map(resolve) })) };
   },
   async uploadReviewMedia(file: Blob): Promise<{ id: string; url: string; mimeType: string; size: number }> {
     const mimeType = file.type.toLowerCase();
