@@ -328,6 +328,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
           </article>;
         })}
         <p className="text-[11px] text-[color:var(--muted)]">Only products in delivered orders can be reviewed. New reviews publish immediately. You can edit your review for 15 days from its original submission.</p>
+        </>}
       </div>}
 
       {tab === "rewards" && <div className="pt-5 space-y-5">
