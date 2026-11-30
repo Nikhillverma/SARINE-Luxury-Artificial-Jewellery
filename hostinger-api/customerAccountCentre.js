@@ -248,6 +248,17 @@ router.get("/vouchers", async (req, res, next) => {
   try {
     const customer = await requireCustomer(req, res);
     if (!customer) return;
+    // Expire personal vouchers server-side as soon as their validity ends.
+    // Redeemed and administratively revoked vouchers retain their terminal state.
+    await pool.execute(
+      `UPDATE customer_vouchers
+       SET status = 'expired'
+       WHERE customer_id = ?
+         AND expires_at IS NOT NULL
+         AND expires_at <= UTC_TIMESTAMP(3)
+         AND status NOT IN ('used', 'redeemed', 'cancelled', 'canceled', 'revoked', 'void', 'expired')`,
+      [customer.id]
+    );
     const [rows] = await pool.execute(
       `SELECT id, source_type, code, discount_type, discount_value, min_order,
               max_discount, starts_at, expires_at, status, redeemed_order_number, created_at
@@ -274,9 +285,11 @@ router.get("/vouchers", async (req, res, next) => {
 });
 
 // A referral qualifies only after the referred customer's first eligible
-// non-test order is delivered, the 7-day return window has elapsed, and no
-// return/refund is recorded. This creates pending reward ledger entries only;
-// vouchers are not issued and checkout redemption remains disabled.
+// non-test purchase is delivered, the 7-day return window has elapsed, and no
+// return/refund is recorded. Only the referrer earns one ₹200 voucher reward.
+// When issued, that voucher must expire 30 days after its issue timestamp.
+// This records a pending reward only; voucher issuance and checkout redemption
+// remain disabled until the programme is separately enabled.
 async function qualifyMaturedReferrals(customerId) {
   const [pending] = await pool.execute(
     `SELECT id FROM customer_referrals
@@ -327,18 +340,13 @@ async function qualifyMaturedReferrals(customerId) {
          WHERE id = ? AND status = 'pending'`,
         [orderId, referral.id]
       );
-      for (const [customerRewardId, role] of [
-        [referral.referrer_customer_id, "referrer"],
-        [referral.referred_customer_id, "referred"]
-      ]) {
-        const referenceKey = `referral:${referral.id}:${role}`;
-        await connection.execute(
-          `INSERT IGNORE INTO customer_referral_rewards
-           (id, referral_id, customer_id, reward_type, reward_amount, status, reference_key)
-           VALUES (?, ?, ?, 'voucher', 200, 'pending', ?)`,
-          [crypto.randomUUID(), referral.id, customerRewardId, referenceKey]
-        );
-      }
+      const referenceKey = `referral:${referral.id}:referrer`;
+      await connection.execute(
+        `INSERT IGNORE INTO customer_referral_rewards
+         (id, referral_id, customer_id, reward_type, reward_amount, status, reference_key)
+         VALUES (?, ?, ?, 'voucher', 200, 'pending', ?)`,
+        [crypto.randomUUID(), referral.id, referral.referrer_customer_id, referenceKey]
+      );
       await connection.commit();
     } catch (error) {
       await connection.rollback().catch(() => {});
@@ -350,7 +358,8 @@ async function qualifyMaturedReferrals(customerId) {
 }
 
 // Each customer receives one stable referral code. Qualification is recorded
-// automatically, while voucher issuance remains disabled pending final voucher terms.
+// automatically; only the referrer earns ₹200, with 30-day voucher validity
+// starting on issuance. Issuance remains disabled until separately enabled.
 router.get("/referrals", async (req, res, next) => {
   try {
     const customer = await requireCustomer(req, res);
@@ -395,6 +404,8 @@ router.get("/referrals", async (req, res, next) => {
       })),
       rewardAmount: 200,
       rewardType: "voucher",
+      voucherValidityDays: 30,
+      rewardRecipient: "referrer",
       rewardsEnabled: false
     });
   } catch (error) { return next(error); }
