@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - hostinger-migration
+      - fix/google-customer-login-button
     paths:
       - "src/**"
       - "public/**"
