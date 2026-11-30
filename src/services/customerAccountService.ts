@@ -145,7 +145,7 @@ export const customerAccountService = {
     return { reviews: result.reviews.map(review => ({ ...review, imageUrls: (review.imageUrls || []).map(resolve), videoUrls: (review.videoUrls || []).map(resolve) })) };
   },
   async uploadReviewMedia(file: Blob): Promise<{ id: string; url: string; mimeType: string; size: number }> {
-    const mimeType = file.type.toLowerCase();
+    const mimeType = file.type.toLowerCase().split(";")[0];
     if (!["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"].includes(mimeType)) {
       throw new Error("Choose a JPEG, PNG, WebP, MP4 or WebM file.");
     }
