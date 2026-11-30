@@ -336,11 +336,11 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
             </p>
           </div>
           {currentCategory && categoryMiniBanners[currentCategory.id]?.enabled && (
-            <div className="mt-6 w-full overflow-hidden rounded-sm">
+            <div className="relative mt-6 aspect-[16/5] w-full overflow-hidden rounded-sm bg-[#F8F3F0]">
               <img
                 src={categoryMiniBanners[currentCategory.id].imageUrl}
                 alt=""
-                className="block h-auto w-full object-contain"
+                className="absolute inset-0 h-full w-full object-cover object-center"
                 loading="lazy"
               />
             </div>

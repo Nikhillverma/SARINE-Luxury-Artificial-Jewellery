@@ -124,15 +124,15 @@ export const CategoryMiniBannerManager: React.FC<Props> = ({ categories }) => {
       <div className="space-y-2">
         <p className="text-xs font-medium text-[#493650]">Mini banner image</p>
         {current.imageUrl ? (
-          <div className="relative max-w-2xl overflow-hidden rounded-xl border border-[#E7DCEB] bg-[#F8F5F8]">
-            <img src={current.imageUrl} alt="Category mini banner preview" className="h-36 w-full object-cover sm:h-44"/>
+          <div className="relative aspect-[16/5] w-full max-w-2xl overflow-hidden rounded-xl border border-[#E7DCEB] bg-[#F8F5F8]">
+            <img src={current.imageUrl} alt="Category mini banner preview" className="absolute inset-0 h-full w-full object-cover object-center"/>
             <button type="button" onClick={() => update({ imageUrl: '' })} className="absolute right-2 top-2 rounded-lg bg-white/95 px-3 py-2 text-[11px] text-[#563568] shadow">Remove from draft</button>
           </div>
         ) : (
           <div className="flex h-28 max-w-2xl items-center justify-center rounded-xl border border-dashed border-[#D9C9E0] bg-[#FCFAFD] text-xs text-[#8E769E]"><ImagePlus size={18} className="mr-2"/>No banner image selected</div>
         )}
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E7DCEB] px-4 py-3 text-xs hover:bg-[#FAF5FC]"><ImagePlus size={15}/>{uploading ? 'Uploading…' : 'Upload banner image'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event => { void upload(event.target.files?.[0]); event.currentTarget.value = ''; }} className="sr-only"/></label>
-        <p className="text-[10px] text-[#8E769E]">JPG, PNG or WebP. Wide landscape images work best. Uploads use your existing Hostinger media library.</p>
+        <p className="text-[10px] text-[#8E769E]">JPG, PNG or WebP. Images automatically fill the fixed 16:5 banner frame; tall images are cropped slightly to fit. Uploads use your existing Hostinger media library.</p>
       </div>
 
       <div className="rounded-xl border border-[#EEE6F0] p-3">
@@ -164,8 +164,8 @@ export const CategoryMiniBannerManager: React.FC<Props> = ({ categories }) => {
               <button type="button" onClick={() => setPreviewMode('desktop')} className={`rounded-lg px-3 py-2 text-xs ${previewMode === 'desktop' ? 'bg-[#4A1D5C] text-white' : 'border border-[#E7DCEB] text-[#4A1D5C]'}`}>Desktop</button>
               <button type="button" onClick={() => setPreviewMode('mobile')} className={`rounded-lg px-3 py-2 text-xs ${previewMode === 'mobile' ? 'bg-[#4A1D5C] text-white' : 'border border-[#E7DCEB] text-[#4A1D5C]'}`}>Mobile</button>
             </div>
-            <div className={`mx-auto overflow-hidden rounded-sm bg-[#F8F3F0] ${previewMode === 'mobile' ? 'max-w-[390px]' : 'max-w-4xl'}`}>
-              <img src={current.imageUrl} alt="" className="block h-auto max-h-[70vh] w-full object-cover"/>
+            <div className={`relative mx-auto aspect-[16/5] w-full overflow-hidden rounded-sm bg-[#F8F3F0] ${previewMode === 'mobile' ? 'max-w-[390px]' : 'max-w-4xl'}`}>
+              <img src={current.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center"/>
             </div>
           </div>
         </div>
