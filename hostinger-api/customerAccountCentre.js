@@ -1,4 +1,5 @@
 import express, { Router } from "express";
+import rateLimit from "express-rate-limit";
 import crypto from "node:crypto";
 import { pool } from "./db.js";
 import { getAuthenticatedCustomer } from "./customerAuth.js";
@@ -125,12 +126,14 @@ async function ensureCustomerReviewMediaSchema() {
   await reviewMediaSchemaReady;
 }
 
+const customerReviewMediaLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 12, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "You have reached the hourly review media upload limit. Please try again later." } });
+
 router.post("/reviews/media", async (req, res, next) => {
   const customer = await requireCustomer(req, res);
   if (!customer) return;
   req.reviewCustomer = customer;
   next();
-}, express.raw({
+}, customerReviewMediaLimit, express.raw({
   type: ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"],
   limit: "12mb"
 }), async (req, res, next) => {
