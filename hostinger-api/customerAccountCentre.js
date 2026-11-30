@@ -204,7 +204,7 @@ router.post("/reviews", async (req, res, next) => {
     const comment = typeof req.body?.comment === "string" ? req.body.comment.trim() : "";
     const imageIds = Array.isArray(req.body?.imageIds) ? req.body.imageIds : [];
     const videoId = typeof req.body?.videoId === "string" ? req.body.videoId : "";
-    if (!/^SAR-\\d{6}$/.test(orderNumber) || !productId || productId.length > 191) return res.status(400).json({ error: "Choose a valid delivered order and product." });
+    if (!/^SAR-\d{6}$/.test(orderNumber) || !productId || productId.length > 191) return res.status(400).json({ error: "Choose a valid delivered order and product." });
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: "Rating must be between 1 and 5." });
     if (title.length < 3 || title.length > 160 || comment.length < 10 || comment.length > 4000) return res.status(400).json({ error: "Enter a review title (3–160 characters) and review (10–4,000 characters)." });
     if (imageIds.length > 3 || imageIds.some(id => typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id)) || new Set(imageIds).size !== imageIds.length) return res.status(400).json({ error: "You can attach up to 3 photos." });
