@@ -1,11 +1,11 @@
 /**
-import { getHostingerApiBase } from "../hostingerApiConfig";
  * Hostinger MariaDB Order Service implementation for SARINE.
  * Communicates with /api/orders/* on the Hostinger Express backend to authoritatively
  * handle order creation, live price/stock validation, payment verification,
  * and secure tokenized order lookup.
  */
 
+import { getHostingerApiBase } from "../hostingerApiConfig";
 import type { IOrderService } from '../interfaces';
 import type {
   Order,
