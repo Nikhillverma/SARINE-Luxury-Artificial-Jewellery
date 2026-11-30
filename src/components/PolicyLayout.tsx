@@ -62,14 +62,14 @@ export const PolicyLayout: React.FC<PolicyLayoutProps> = ({
       {/* Navigation Tabs Bar for Policies */}
       <nav aria-label="Policy pages" className="bg-[var(--tint)] border-b border-[var(--border)] sticky top-0 z-10 backdrop-blur-md">
         <div className="site-container">
-          <div className="flex items-center justify-start sm:justify-center overflow-x-auto py-3 gap-1 sm:gap-2 no-scrollbar">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center py-3 gap-1.5 sm:gap-2 no-scrollbar">
             {POLICY_LINKS.map((link) => {
               const isActive = location.pathname === link.path;
               return (
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`whitespace-nowrap px-3.5 py-1.5 text-xs font-sans tracking-wider transition-colors uppercase rounded-xs ${
+                  className={`min-w-0 w-full sm:w-auto flex items-center justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 text-[10px] sm:text-xs leading-tight text-center whitespace-normal break-words sm:whitespace-nowrap font-sans tracking-wider transition-colors uppercase rounded-xs ${link.path === '/terms' ? 'col-span-2 w-1/2 justify-self-center sm:col-span-1 sm:w-auto' : ''} ${
                     isActive
                       ? 'bg-[var(--plum)] text-white font-medium'
                       : 'text-[color:var(--body)] hover:text-[color:var(--plum)] hover:bg-[var(--tint)]'
