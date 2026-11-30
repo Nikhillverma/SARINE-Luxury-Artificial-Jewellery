@@ -334,12 +334,17 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
               {currentCategory?.description ||
                 'Explore our full range of artisanal jewellery, designed for modern festivities and everyday elegance.'}
             </p>
-            {currentCategory && categoryMiniBanners[currentCategory.id]?.enabled && (
-              <div className="mt-6 overflow-hidden rounded-sm">
-                <img src={categoryMiniBanners[currentCategory.id].imageUrl} alt="" className="block h-auto max-h-[320px] w-full object-cover sm:max-h-[420px]" loading="lazy"/>
-              </div>
-            )}
           </div>
+          {currentCategory && categoryMiniBanners[currentCategory.id]?.enabled && (
+            <div className="mt-6 w-full overflow-hidden rounded-sm">
+              <img
+                src={categoryMiniBanners[currentCategory.id].imageUrl}
+                alt=""
+                className="block h-auto w-full object-contain"
+                loading="lazy"
+              />
+            </div>
+          )}
         </div>
       </section>
 
