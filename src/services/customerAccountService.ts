@@ -11,6 +11,7 @@ export interface CustomerCommunicationPreferences {
 export interface CustomerReviewRecord {
   id: string; productId: string; orderId: string; rating: number; title: string;
   comment: string; status: string; adminReply: string | null; imageUrls: string | null;
+  createdAt: string | null;
 }
 export interface CustomerNotificationRecord {
   id: string; type: string; title: string; message: string; actionUrl: string | null;
