@@ -81,6 +81,19 @@ let reviewMediaSchemaReady;
 async function ensureCustomerReviewMediaSchema() {
   if (!reviewMediaSchemaReady) {
     reviewMediaSchemaReady = (async () => {
+      await pool.query(`CREATE TABLE IF NOT EXISTS product_reviews (
+        id CHAR(36) NOT NULL PRIMARY KEY, product_id VARCHAR(191) NOT NULL, order_id VARCHAR(191) NOT NULL,
+        customer_id VARCHAR(191) NULL, customer_name VARCHAR(120) NOT NULL, customer_email VARCHAR(254) NOT NULL,
+        rating TINYINT UNSIGNED NOT NULL, title VARCHAR(160) NOT NULL DEFAULT '', comment TEXT NOT NULL,
+        status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending', admin_reply VARCHAR(1000) NULL,
+        image_urls TEXT NULL, video_urls TEXT NULL,
+        created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        UNIQUE KEY uq_review_order_product (order_id, product_id),
+        INDEX idx_reviews_product_status (product_id, status, created_at),
+        INDEX idx_reviews_status_date (status, created_at),
+        INDEX idx_reviews_customer_date (customer_id, created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
       const [columns] = await pool.execute(
         "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'product_reviews' AND COLUMN_NAME = 'video_urls'"
       );
