@@ -189,7 +189,7 @@ export const AdminCategoriesPage: React.FC = () => {
         </div>
         <p className="text-[11px] text-[#8E769E]">Categories assigned to products cannot be deleted. Reassign those products first; hiding a category keeps its existing product records intact.</p>
 
-        <CategoryMiniBannerManager categories={categories.filter(category => category.isActive)} />
+        <CategoryMiniBannerManager categories={categories} />
 
         {modalOpen && <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto">
