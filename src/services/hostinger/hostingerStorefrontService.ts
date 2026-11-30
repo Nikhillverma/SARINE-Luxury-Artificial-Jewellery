@@ -1,9 +1,5 @@
 import { compressForUpload } from "../../utils/imageUpload";
-const API_BASE = (
-  import.meta.env.VITE_HOSTINGER_API_BASE_URL ||
-  (import.meta.env.DEV ? "/api" : "https://lavender-goldfish-844589.hostingersite.com/api")
-).replace(/\/+$/, "");
-
+import { getHostingerApiBase } from "../hostingerApiConfig";
 
 export interface HomepageSectionConfig {
   id: string;
@@ -143,7 +139,7 @@ export interface StorefrontBanner {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${getHostingerApiBase()}${path}`, {
     ...init,
     credentials: "include",
     headers: { Accept: "application/json", "Content-Type": "application/json", ...init.headers }
@@ -270,7 +266,7 @@ export const hostingerStorefrontService = {
   },
   uploadReviewImage: async (file: File) => {
     const { base64, mimeType, fileName } = await compressForUpload(file);
-    const response = await fetch(`${API_BASE}/storefront/review-images`, {
+    const response = await fetch(`${getHostingerApiBase()}/storefront/review-images`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ fileName, mimeType, base64 })
@@ -302,7 +298,7 @@ export interface EditorialContent {
 export interface EditorialSchedule { startsAtUtc: string; endsAtUtc: string | null; }
 export type EditorialScheduleStatus = "none" | "scheduled" | "published" | "expired";
 function mapReviewMedia(review: ProductReview): ProductReview {
-  return { ...review, imageUrls: (review.imageUrls || []).map(url => url.startsWith("/api/media/") ? `${API_BASE}${url.slice(4)}` : url) };
+  return { ...review, imageUrls: (review.imageUrls || []).map(url => url.startsWith("/api/media/") ? `${getHostingerApiBase()}${url.slice(4)}` : url) };
 }
 
 export interface ProductReview {

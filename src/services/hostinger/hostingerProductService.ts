@@ -1,15 +1,7 @@
 import type { Product } from '../../types/product';
+import { getHostingerApiBase } from "../hostingerApiConfig";
 import type { IProductService, ProductFilterOptions } from '../interfaces';
 
-function resolveApiBase(): string {
-  if (import.meta.env.VITE_HOSTINGER_API_BASE_URL) {
-    return import.meta.env.VITE_HOSTINGER_API_BASE_URL.replace(/\/+$/, '');
-  }
-  if (import.meta.env.DEV) {
-    return '/api';
-  }
-  return 'https://lavender-goldfish-844589.hostingersite.com/api';
-}
 
 interface ProductResponse {
   products: Product[];
@@ -34,7 +26,7 @@ function getSelectedProductCollection(): import('../../types/product').ProductCo
 }
 
 async function request<T>(path: string): Promise<T> {
-  const apiBase = resolveApiBase();
+  const apiBase = getHostingerApiBase();
   const response = await fetch(`${apiBase}${path}`);
 
   if (!response.ok) {

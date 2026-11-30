@@ -5,6 +5,7 @@
  * and secure tokenized order lookup.
  */
 
+import { getHostingerApiBase } from "../hostingerApiConfig";
 import type { IOrderService } from '../interfaces';
 import type {
   Order,
@@ -13,15 +14,6 @@ import type {
   VerifyPaymentResult
 } from '../../types/order';
 
-function resolveApiBase(): string {
-  if (import.meta.env.VITE_HOSTINGER_API_BASE_URL) {
-    return import.meta.env.VITE_HOSTINGER_API_BASE_URL.replace(/\/+$/, '');
-  }
-  if (import.meta.env.DEV) {
-    return '/api';
-  }
-  return 'https://lavender-goldfish-844589.hostingersite.com/api';
-}
 
 export class HostingerOrderService implements IOrderService {
   /**
@@ -29,7 +21,7 @@ export class HostingerOrderService implements IOrderService {
    * Prices, inventory, sequential SAR order numbers, and public tokens are strictly decided server-side.
    */
   async createOrder(input: CreateOrderInput): Promise<Order> {
-    const apiBase = resolveApiBase();
+    const apiBase = getHostingerApiBase();
     let res: Response;
     try {
       res = await fetch(`${apiBase}/orders/create`, {
@@ -92,7 +84,7 @@ export class HostingerOrderService implements IOrderService {
    * Verifies Razorpay payment signature with the Hostinger server and finalizes inventory reduction.
    */
   async verifyPayment(input: VerifyPaymentInput): Promise<VerifyPaymentResult> {
-    const apiBase = resolveApiBase();
+    const apiBase = getHostingerApiBase();
     let res: Response;
     try {
       res = await fetch(`${apiBase}/orders/verify`, {
@@ -130,7 +122,7 @@ export class HostingerOrderService implements IOrderService {
     }
 
     try {
-      const apiBase = resolveApiBase();
+      const apiBase = getHostingerApiBase();
       const url = `${apiBase}/orders/${encodeURIComponent(
         orderNumber.trim()
       )}?t=${encodeURIComponent(publicToken.trim())}`;
@@ -165,7 +157,7 @@ export class HostingerOrderService implements IOrderService {
    * Tracks order status via phone verification against Hostinger MariaDB.
    */
   async trackOrder(orderNumber: string, phone: string): Promise<any> {
-    const apiBase = resolveApiBase();
+    const apiBase = getHostingerApiBase();
     const res = await fetch(`${apiBase}/orders/track`, {
       method: 'POST',
       headers: {
@@ -190,7 +182,7 @@ export class HostingerOrderService implements IOrderService {
 
   /** Submit a return or exchange request using the same order-number + phone verification as tracking. */
   async requestReturn(orderNumber: string, phone: string, requestType: 'return' | 'exchange', reason: string, notes: string) {
-    const apiBase = resolveApiBase();
+    const apiBase = getHostingerApiBase();
     const res = await fetch(`${apiBase}/orders/returns`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
