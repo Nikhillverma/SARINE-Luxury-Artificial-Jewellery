@@ -39,7 +39,7 @@ export const AdminStorefrontPage: React.FC = () => {
   const bannerLoadRequest = useRef(0);
   useEffect(() => { setEditingId(null); setForm(emptyForm); setFile(null); setMessage(""); setError(""); }, [homepageCollection]);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
-  const [reviewStatus, setReviewStatus] = useState("pending");
+  const [reviewStatus, setReviewStatus] = useState("all");
   const [reviewReplies, setReviewReplies] = useState<Record<string,string>>({});
   const [announcement, setAnnouncement] = useState("");
   const [publishedAnnouncement, setPublishedAnnouncement] = useState<AnnouncementSettings>({ message: "", active: false, trustMessages: [] });
