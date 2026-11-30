@@ -64,7 +64,7 @@ async function trimReviewVideo(file: File): Promise<Blob> {
     });
     video.currentTime = 0;
     await new Promise<void>((resolve, reject) => {
-      if (video.readyState >= 2) resolve();
+      if (video.currentTime === 0 || video.readyState >= 2) resolve();
       else { video.onseeked = () => resolve(); video.onerror = () => reject(new Error("Unable to seek this video.")); }
     });
     recorder.start(250);
@@ -164,7 +164,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
       if (trimmedVideoPreview) URL.revokeObjectURL(trimmedVideoPreview);
       setTrimmedVideo(trimmed);
       setTrimmedVideoPreview(URL.createObjectURL(trimmed));
-      setNotice("Video trimmed from 00:00 to " + (Math.min(15, file.size ? 15 : 15)) + " seconds. Preview it before submitting.");
+      setNotice("The video has been trimmed from the beginning to a maximum of 15 seconds. Shorter videos keep their original duration.");
     } catch (err) { setTrimmedVideo(null); setTrimmedVideoPreview(""); setError(err instanceof Error ? err.message : "Unable to trim this video."); }
     finally { setMediaProcessing(false); }
   };
