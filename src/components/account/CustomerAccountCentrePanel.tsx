@@ -152,12 +152,15 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
     }
   };
 
-  const referralStatusLabel = (status: string) => ({
-    pending: "Waiting for first qualifying purchase",
-    qualified: "Purchase qualified · reward pending",
-    rewarded: "Reward issued",
-    rejected: "Not eligible"
-  }[status] || "In progress");
+  const referralStatusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      pending: "Waiting for first qualifying purchase",
+      qualified: "Purchase qualified · reward pending",
+      rewarded: "Reward issued",
+      rejected: "Not eligible"
+    };
+    return labels[status] || "In progress";
+  };
 
   return (
     <section className="border border-[var(--border)] bg-white p-5 sm:p-7">
