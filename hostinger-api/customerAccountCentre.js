@@ -1,4 +1,5 @@
-import { Router } from "express";
+import express, { Router } from "express";
+import rateLimit from "express-rate-limit";
 import crypto from "node:crypto";
 import { pool } from "./db.js";
 import { getAuthenticatedCustomer } from "./customerAuth.js";
@@ -76,32 +77,120 @@ router.delete("/wishlist/:productId", async (req, res, next) => {
 
 // A review can only be created against an order and product owned by this
 // authenticated customer after the order has reached confirmed delivery.
+// Reviews are available only for products in the signed-in customer's delivered orders.
+let reviewMediaSchemaReady;
+async function ensureCustomerReviewMediaSchema() {
+  if (!reviewMediaSchemaReady) {
+    reviewMediaSchemaReady = (async () => {
+      await pool.query(`CREATE TABLE IF NOT EXISTS product_reviews (
+        id CHAR(36) NOT NULL PRIMARY KEY, product_id VARCHAR(191) NOT NULL, order_id VARCHAR(191) NOT NULL,
+        customer_id VARCHAR(191) NULL, customer_name VARCHAR(120) NOT NULL, customer_email VARCHAR(254) NOT NULL,
+        rating TINYINT UNSIGNED NOT NULL, title VARCHAR(160) NOT NULL DEFAULT '', comment TEXT NOT NULL,
+        status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending', admin_reply VARCHAR(1000) NULL,
+        image_urls TEXT NULL, video_urls TEXT NULL,
+        created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        UNIQUE KEY uq_review_order_product (order_id, product_id),
+        INDEX idx_reviews_product_status (product_id, status, created_at),
+        INDEX idx_reviews_status_date (status, created_at),
+        INDEX idx_reviews_customer_date (customer_id, created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+      const [imageColumns] = await pool.execute(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'product_reviews' AND COLUMN_NAME = 'image_urls'"
+      );
+      if (!imageColumns.length) {
+        try { await pool.query("ALTER TABLE product_reviews ADD COLUMN image_urls TEXT NULL"); }
+        catch (error) { if (error.code !== "ER_DUP_FIELDNAME") throw error; }
+      }
+      const [customerColumns] = await pool.execute(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'product_reviews' AND COLUMN_NAME = 'customer_id'"
+      );
+      if (!customerColumns.length) {
+        try { await pool.query("ALTER TABLE product_reviews ADD COLUMN customer_id VARCHAR(191) NULL"); }
+        catch (error) { if (error.code !== "ER_DUP_FIELDNAME") throw error; }
+      }
+      const [videoColumns] = await pool.execute(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'product_reviews' AND COLUMN_NAME = 'video_urls'"
+      );
+      if (!videoColumns.length) {
+        try { await pool.query("ALTER TABLE product_reviews ADD COLUMN video_urls TEXT NULL"); }
+        catch (error) { if (error.code !== "ER_DUP_FIELDNAME") throw error; }
+      }
+      await pool.query(`CREATE TABLE IF NOT EXISTS media_assets (
+        id CHAR(36) NOT NULL PRIMARY KEY, file_name VARCHAR(255) NOT NULL, mime_type VARCHAR(32) NOT NULL,
+        file_size INT UNSIGNED NOT NULL, image_data MEDIUMBLOB NOT NULL, uploaded_by VARCHAR(255) NOT NULL,
+        created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), KEY idx_media_created_at (created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+    })().catch(error => { reviewMediaSchemaReady = undefined; throw error; });
+  }
+  await reviewMediaSchemaReady;
+}
+
+const customerReviewMediaLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 12, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "You have reached the hourly review media upload limit. Please try again later." } });
+
+router.post("/reviews/media", async (req, res, next) => {
+  const customer = await requireCustomer(req, res);
+  if (!customer) return;
+  req.reviewCustomer = customer;
+  next();
+}, customerReviewMediaLimit, express.raw({
+  type: ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"],
+  limit: "12mb"
+}), async (req, res, next) => {
+  try {
+    const customer = req.reviewCustomer;
+    const mimeType = String(req.headers["content-type"] || "").split(";")[0].toLowerCase();
+    const isImage = ["image/jpeg", "image/png", "image/webp"].includes(mimeType);
+    const isVideo = ["video/mp4", "video/webm"].includes(mimeType);
+    const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const maxBytes = isImage ? 2 * 1024 * 1024 : 12 * 1024 * 1024;
+    const validSignature = mimeType === "image/jpeg" ? buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))
+      : mimeType === "image/png" ? buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+      : mimeType === "image/webp" ? buffer.subarray(0, 4).toString() === "RIFF" && buffer.subarray(8, 12).toString() === "WEBP"
+      : mimeType === "video/mp4" ? buffer.subarray(4, 8).toString() === "ftyp"
+      : mimeType === "video/webm" ? buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+      : false;
+    if ((!isImage && !isVideo) || !buffer.length || buffer.length > maxBytes || !validSignature) {
+      return res.status(400).json({ error: isImage ? "Photos must be JPEG, PNG or WebP and no larger than 2 MB." : "Upload a supported MP4/WebM video trimmed to 15 seconds and no larger than 12 MB." });
+    }
+    await ensureCustomerReviewMediaSchema();
+    const id = crypto.randomUUID();
+    const extension = mimeType === "image/jpeg" ? "jpg" : mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : mimeType === "video/mp4" ? "mp4" : "webm";
+    await pool.execute(
+      "INSERT INTO media_assets (id, file_name, mime_type, file_size, image_data, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)",
+      [id, "customer-review-" + id + "." + extension, mimeType, buffer.length, buffer, String(customer.id)]
+    );
+    return res.status(201).json({ success: true, media: { id, url: "/api/media/" + id, mimeType, size: buffer.length } });
+  } catch (error) {
+    if (error.status === 413) return res.status(413).json({ error: "The trimmed media file is too large. Please use a smaller file." });
+    return next(error);
+  }
+});
+
 router.get("/reviews", async (req, res, next) => {
   try {
     const customer = await requireCustomer(req, res);
     if (!customer) return;
+    await ensureCustomerReviewMediaSchema();
     const [rows] = await pool.execute(
       `SELECT id, product_id, order_id, rating, title, comment, status,
-              admin_reply, image_urls, created_at
-       FROM product_reviews
-       WHERE customer_id = ?
-       ORDER BY created_at DESC
-       LIMIT 100`,
+              admin_reply, image_urls, video_urls, created_at, updated_at
+       FROM product_reviews WHERE customer_id = ? ORDER BY created_at DESC LIMIT 100`,
       [customer.id]
     );
-    return res.json({ reviews: rows.map(row => ({
-      id: row.id,
-      productId: row.product_id,
-      orderId: row.order_id,
-      rating: Number(row.rating),
-      title: row.title,
-      comment: row.comment,
-      status: row.status,
-      adminReply: row.admin_reply || null,
-      imageUrls: row.image_urls || null,
-      createdAt: parseDate(row.created_at),
-      verifiedPurchase: true
-    })) });
+    return res.json({ reviews: rows.map(row => {
+      let imageUrls = []; let videoUrls = [];
+      try { imageUrls = row.image_urls ? JSON.parse(row.image_urls) : []; } catch {}
+      try { videoUrls = row.video_urls ? JSON.parse(row.video_urls) : []; } catch {}
+      const createdAt = parseDate(row.created_at);
+      const editUntil = createdAt ? new Date(new Date(createdAt).getTime() + 15 * 86400000).toISOString() : null;
+      return {
+        id: row.id, productId: row.product_id, orderId: row.order_id, rating: Number(row.rating),
+        title: row.title, comment: row.comment, status: row.status, adminReply: row.admin_reply || null,
+        imageUrls, videoUrls, createdAt, editUntil,
+        editable: Boolean(editUntil && Date.now() <= new Date(editUntil).getTime()), verifiedPurchase: true
+      };
+    }) });
   } catch (error) { return next(error); }
 });
 
@@ -110,29 +199,37 @@ router.post("/reviews", async (req, res, next) => {
   try {
     const customer = await requireCustomer(req, res);
     if (!customer) return;
+    await ensureCustomerReviewMediaSchema();
     const orderNumber = String(req.body?.orderNumber || "").trim().toUpperCase();
     const productId = String(req.body?.productId || "").trim();
     const rating = Number(req.body?.rating);
     const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
     const comment = typeof req.body?.comment === "string" ? req.body.comment.trim() : "";
-
-    if (!/^SAR-\d{6}$/.test(orderNumber) || !productId || productId.length > 191) {
-      return res.status(400).json({ error: "Choose a valid delivered order and product." });
+    const imageIds = Array.isArray(req.body?.imageIds) ? req.body.imageIds : [];
+    const videoId = typeof req.body?.videoId === "string" ? req.body.videoId : "";
+    if (!/^SAR-\d{6}$/.test(orderNumber) || !productId || productId.length > 191) return res.status(400).json({ error: "Choose a valid delivered order and product." });
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: "Rating must be between 1 and 5." });
+    if (title.length < 3 || title.length > 160 || comment.length < 10 || comment.length > 4000) return res.status(400).json({ error: "Enter a review title (3–160 characters) and review (10–4,000 characters)." });
+    if (imageIds.length > 3 || imageIds.some(id => typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id)) || new Set(imageIds).size !== imageIds.length) return res.status(400).json({ error: "You can attach up to 3 photos." });
+    if (videoId && !/^[a-f0-9-]{36}$/i.test(videoId)) return res.status(400).json({ error: "Invalid review video." });
+    const mediaIds = [...imageIds, ...(videoId ? [videoId] : [])];
+    if (mediaIds.length) {
+      const placeholders = mediaIds.map(() => "?").join(",");
+      const [media] = await pool.execute(
+        `SELECT id, mime_type FROM media_assets WHERE id IN (${placeholders}) AND uploaded_by = ?`,
+        [...mediaIds, String(customer.id)]
+      );
+      if (media.length !== mediaIds.length) return res.status(400).json({ error: "One or more review uploads are missing. Please upload them again." });
+      if (imageIds.some(id => !media.some(item => item.id === id && String(item.mime_type).startsWith("image/"))) ||
+          (videoId && !media.some(item => item.id === videoId && String(item.mime_type).startsWith("video/")))) {
+        return res.status(400).json({ error: "Review media type does not match the selected upload." });
+      }
     }
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      return res.status(400).json({ error: "Rating must be between 1 and 5." });
-    }
-    if (title.length < 3 || title.length > 160 || comment.length < 10 || comment.length > 4000) {
-      return res.status(400).json({ error: "Enter a review title (3–160 characters) and review (10–4,000 characters)." });
-    }
-
     connection = await pool.getConnection();
     await connection.beginTransaction();
     const [orders] = await connection.execute(
-      `SELECT id, order_status, delivered_at
-       FROM orders
-       WHERE order_number = ? AND customer_id = ?
-       LIMIT 1 FOR UPDATE`,
+      `SELECT id, order_status, delivered_at FROM orders
+       WHERE order_number = ? AND customer_id = ? AND COALESCE(is_test, 0) = 0 LIMIT 1 FOR UPDATE`,
       [orderNumber, customer.id]
     );
     if (!orders.length || orders[0].order_status !== "delivered" || !orders[0].delivered_at) {
@@ -140,38 +237,61 @@ router.post("/reviews", async (req, res, next) => {
       return res.status(403).json({ error: "Reviews are available only after an order in your account is confirmed delivered." });
     }
     const orderId = orders[0].id;
-    const [items] = await connection.execute(
-      "SELECT product_name FROM order_items WHERE order_id = ? AND product_id = ? LIMIT 1",
-      [orderId, productId]
-    );
-    if (!items.length) {
-      await connection.rollback();
-      return res.status(403).json({ error: "This product is not part of the selected order." });
-    }
-    const [existing] = await connection.execute(
-      "SELECT id FROM product_reviews WHERE customer_id = ? AND order_id = ? AND product_id = ? LIMIT 1",
-      [customer.id, orderId, productId]
-    );
-    if (existing.length) {
-      await connection.rollback();
-      return res.status(409).json({ error: "You have already reviewed this product for this order." });
-    }
-
+    const [items] = await connection.execute("SELECT product_name FROM order_items WHERE order_id = ? AND product_id = ? LIMIT 1", [orderId, productId]);
+    if (!items.length) { await connection.rollback(); return res.status(403).json({ error: "This product is not part of the selected order." }); }
+    const [existing] = await connection.execute("SELECT id FROM product_reviews WHERE customer_id = ? AND order_id = ? AND product_id = ? LIMIT 1", [customer.id, orderId, productId]);
+    if (existing.length) { await connection.rollback(); return res.status(409).json({ error: "You have already reviewed this product for this order." }); }
     const id = crypto.randomUUID();
+    const imageUrls = imageIds.map(mediaId => "/api/media/" + mediaId);
+    const videoUrls = videoId ? ["/api/media/" + videoId] : [];
     await connection.execute(
       `INSERT INTO product_reviews
-       (id, product_id, order_id, customer_id, customer_name, customer_email, rating, title, comment, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
-      [id, productId, orderId, customer.id, customer.name, customer.email || "", rating, title, comment]
+       (id, product_id, order_id, customer_id, customer_name, customer_email, rating, title, comment, image_urls, video_urls, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
+      [id, productId, orderId, customer.id, customer.name, customer.email || "", rating, title, comment, JSON.stringify(imageUrls), JSON.stringify(videoUrls)]
     );
     await connection.commit();
-    return res.status(201).json({
-      success: true,
-      review: { id, productId, orderId, rating, title, comment, status: "pending", verifiedPurchase: true }
-    });
+    return res.status(201).json({ success: true, message: "Your review is now published.", review: { id, productId, orderId, rating, title, comment, status: "approved", imageUrls, videoUrls, verifiedPurchase: true } });
   } catch (error) {
     if (connection) await connection.rollback().catch(() => {});
     if (error.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "You have already reviewed this product for this order." });
+    return next(error);
+  } finally { connection?.release(); }
+});
+
+router.patch("/reviews/:reviewId", async (req, res, next) => {
+  let connection;
+  try {
+    const customer = await requireCustomer(req, res);
+    if (!customer) return;
+    const id = String(req.params.reviewId || "");
+    const rating = Number(req.body?.rating);
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const comment = typeof req.body?.comment === "string" ? req.body.comment.trim() : "";
+    if (!/^[a-f0-9-]{36}$/i.test(id) || !Number.isInteger(rating) || rating < 1 || rating > 5 ||
+        title.length < 3 || title.length > 160 || comment.length < 10 || comment.length > 4000) {
+      return res.status(400).json({ error: "Enter a valid rating, title and review." });
+    }
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    const [rows] = await connection.execute(
+      "SELECT id, created_at FROM product_reviews WHERE id = ? AND customer_id = ? LIMIT 1 FOR UPDATE",
+      [id, customer.id]
+    );
+    if (!rows.length) { await connection.rollback(); return res.status(404).json({ error: "Review not found." }); }
+    const deadline = new Date(rows[0].created_at).getTime() + 15 * 86400000;
+    if (!Number.isFinite(deadline) || Date.now() > deadline) {
+      await connection.rollback();
+      return res.status(403).json({ error: "The 15-day review editing period has ended. This review can no longer be changed." });
+    }
+    await connection.execute(
+      "UPDATE product_reviews SET rating = ?, title = ?, comment = ? WHERE id = ? AND customer_id = ?",
+      [rating, title, comment, id, customer.id]
+    );
+    await connection.commit();
+    return res.json({ success: true, message: "Your review has been updated. The original 15-day editing deadline has not changed." });
+  } catch (error) {
+    if (connection) await connection.rollback().catch(() => {});
     return next(error);
   } finally { connection?.release(); }
 });
