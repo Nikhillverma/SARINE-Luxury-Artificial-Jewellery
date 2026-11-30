@@ -115,7 +115,7 @@ export const CategoryMiniBannerManager: React.FC<Props> = ({ categories }) => {
         <div className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF5FC] p-3">
           <div>
             <p className="text-xs font-semibold text-[#2C1838]">Publication status</p>
-            <p className="mt-1 text-[10px] text-[#8E769E]">Only Published banners appear on the storefront.</p>
+            <p className="mt-1 text-[10px] text-[#8E769E]">Draft edits stay separate; the currently published image remains live until you publish or unpublish.</p>
           </div>
           <span className={`rounded-full px-3 py-1 text-[11px] font-semibold ${status === 'published' ? 'bg-green-50 text-green-700' : 'bg-[#EEE8F1] text-[#654B70]'}`}>{statusLabel[status]}</span>
         </div>
