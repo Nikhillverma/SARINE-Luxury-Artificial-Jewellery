@@ -83,7 +83,7 @@ async function trimReviewVideo(file: File): Promise<Blob> {
   }
 }
 
-export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; orders: CustomerAccountOrder[]; activeTab?: PanelTab; standalone?: boolean }> = ({ customer, orders, activeTab = "wishlist", standalone = false }) => {
+export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; orders: CustomerAccountOrder[]; activeTab?: PanelTab; standalone?: boolean; showReviewComposer?: boolean }> = ({ customer, orders, activeTab = "wishlist", standalone = false, showReviewComposer = false }) => {
   const [tab, setTab] = useState<PanelTab>(activeTab);
 
   useEffect(() => {
@@ -309,6 +309,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
             <div className="flex gap-2"><button type="button" disabled={saving || reviewTitle.trim().length < 3 || reviewComment.trim().length < 10} onClick={() => void saveReviewEdit(review.id)} className="px-4 py-2 bg-[var(--plum)] text-white text-xs disabled:opacity-50">{saving ? "Saving…" : "Save changes"}</button><button type="button" onClick={resetReviewComposer} className="px-4 py-2 border text-xs">Cancel</button></div>
           </div>}
         </article>)}
+        {showReviewComposer && <>
         <h4 className="font-serif text-base">Delivered products eligible for review</h4>
         {eligibleItems.map(({order,line,key}) => {
           const existing = reviews.some(review => review.orderId === order.id && review.productId === line.productId);
@@ -323,7 +324,8 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
               <div><label className="block text-xs mb-1">Video (first 15 seconds are trimmed automatically)</label><input type="file" accept="video/mp4,video/webm" disabled={mediaProcessing || saving} onChange={e => { void chooseReviewVideo(e.target.files?.[0]); e.currentTarget.value = ""; }} className="w-full text-xs"/>{mediaProcessing && <p className="text-[11px]">Trimming video from the beginning…</p>}</div>
               {trimmedVideoPreview && <div><video src={trimmedVideoPreview} controls playsInline className="max-h-56 w-full rounded bg-black"/><button type="button" onClick={() => { URL.revokeObjectURL(trimmedVideoPreview); setTrimmedVideoPreview(""); setTrimmedVideo(null); }} className="mt-1 text-xs underline">Remove video</button><p className="text-[11px]">Preview the trimmed clip before submitting. Maximum trimmed file size: 12 MB.</p></div>}
               <button type="button" disabled={saving || mediaProcessing || reviewTitle.trim().length < 3 || reviewComment.trim().length < 10} onClick={() => void submitReview(order,line.productId)} className="px-4 py-2 bg-[var(--plum)] text-white text-xs disabled:opacity-50">{saving ? "Publishing…" : "Submit review"}</button>
-            </div>}
+              </>}
+      </div>}
           </article>;
         })}
         <p className="text-[11px] text-[color:var(--muted)]">Only products in delivered orders can be reviewed. New reviews publish immediately. You can edit your review for 15 days from its original submission.</p>
