@@ -13,8 +13,8 @@ export interface CustomerCommunicationPreferences {
 
 export interface CustomerReviewRecord {
   id: string; productId: string; orderId: string; rating: number; title: string;
-  comment: string; status: string; adminReply: string | null; imageUrls: string | null;
-  createdAt: string | null;
+  comment: string; status: string; adminReply: string | null; imageUrls: string[]; videoUrls: string[];
+  createdAt: string | null; editUntil: string | null; editable: boolean;
 }
 export interface CustomerNotificationRecord {
   id: string; type: string; title: string; message: string; actionUrl: string | null;
@@ -142,8 +142,26 @@ export const customerAccountService = {
   async getReviews() {
     return accountRequest<{ reviews: CustomerReviewRecord[] }>("reviews");
   },
-  async submitReview(input: { orderNumber: string; productId: string; rating: number; title: string; comment: string }) {
+  async uploadReviewMedia(file: Blob): Promise<{ id: string; url: string; mimeType: string; size: number }> {
+    const mimeType = file.type.toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"].includes(mimeType)) {
+      throw new Error("Choose a JPEG, PNG, WebP, MP4 or WebM file.");
+    }
+    const maxBytes = mimeType.startsWith("image/") ? 2 * 1024 * 1024 : 12 * 1024 * 1024;
+    if (!file.size || file.size > maxBytes) throw new Error(mimeType.startsWith("image/") ? "Each photo must be no larger than 2 MB." : "The trimmed 15-second video must be no larger than 12 MB.");
+    const response = await fetch(`${API_BASE}/customer/account/reviews/media`, {
+      method: "POST", credentials: "include", headers: { "Content-Type": mimeType }, body: file
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : `Review media upload failed (${response.status}).`);
+    if (typeof data.media?.id !== "string") throw new Error("The server did not confirm the media upload.");
+    return data.media;
+  },
+  async submitReview(input: { orderNumber: string; productId: string; rating: number; title: string; comment: string; imageIds?: string[]; videoId?: string }) {
     return accountRequest("reviews", { method: "POST", body: JSON.stringify(input) });
+  },
+  async updateReview(id: string, input: { rating: number; title: string; comment: string }) {
+    return accountRequest(`reviews/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
   },
   async getRewards() {
     return accountRequest<{
