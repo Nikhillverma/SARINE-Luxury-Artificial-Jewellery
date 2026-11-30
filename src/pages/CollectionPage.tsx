@@ -335,14 +335,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
                 'Explore our full range of artisanal jewellery, designed for modern festivities and everyday elegance.'}
             </p>
             {currentCategory && categoryMiniBanners[currentCategory.id]?.enabled && (
-              <div className="mt-6 flex min-h-[150px] overflow-hidden rounded-sm border border-[#E9DFE8] bg-[#F8F3F0] sm:min-h-[190px]">
-                <div className="flex min-w-0 flex-1 flex-col justify-center p-5 sm:p-8">
-                  <p className="font-serif text-xl leading-tight text-[#2B1A33] sm:text-2xl">{categoryMiniBanners[currentCategory.id].title || currentCategory.name}</p>
-                  {categoryMiniBanners[currentCategory.id].description && <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#5A4F5E] sm:text-sm">{categoryMiniBanners[currentCategory.id].description}</p>}
-                </div>
-                <div className="w-[38%] shrink-0 sm:w-[34%]">
-                  <img src={categoryMiniBanners[currentCategory.id].imageUrl} alt="" className="h-full min-h-[150px] w-full object-cover sm:min-h-[190px]" loading="lazy"/>
-                </div>
+              <div className="mt-6 overflow-hidden rounded-sm">
+                <img src={categoryMiniBanners[currentCategory.id].imageUrl} alt="" className="block h-auto max-h-[320px] w-full object-cover sm:max-h-[420px]" loading="lazy"/>
               </div>
             )}
           </div>
