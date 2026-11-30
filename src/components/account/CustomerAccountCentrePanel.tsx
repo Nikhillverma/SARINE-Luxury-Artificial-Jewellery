@@ -292,7 +292,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
       {tab === "reviews" && <div className="pt-5 space-y-4">
         <div className="flex justify-between items-center gap-3"><h3 className="font-serif text-xl text-[var(--plum)]">Your product reviews</h3><button type="button" onClick={() => void refreshReviews().catch(e => setError(e.message))} className="text-xs underline">Refresh</button></div>
         {reviews.map(review => <article key={review.id} className="border border-[var(--border)] p-4">
-          <div className="flex justify-between gap-2"><strong className="text-sm">{review.title}</strong><span className="text-xs">Published</span></div>
+          <div className="flex justify-between gap-2"><strong className="text-sm">{review.title}</strong><span className="text-xs">{review.status === "approved" ? "Published" : "Not published"}</span></div>
           <p className="mt-1 text-xs">{review.comment}</p>
           <div className="mt-2 flex items-center gap-1 text-[var(--gold)]">{Array.from({length:review.rating},(_,i)=><Star key={i} size={12} fill="currentColor"/>)}</div>
           {review.imageUrls?.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{review.imageUrls.map(url => <img key={url} src={url.startsWith("/api/") ? url : url} alt="Your review upload" className="h-20 w-20 rounded object-cover"/>)}</div>}
