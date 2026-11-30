@@ -77,23 +77,50 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
           {primaryLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
         </nav>
       </div>
-      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Benefits</p>
-        <nav aria-label="Rewards and support navigation" className="space-y-1">
-          {benefitLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
-        </nav>
+      {/* Mobile: keep the three requested groups as clear, accessible dropdowns. */}
+      <div className="mt-5 space-y-3 lg:hidden">
+        {[
+          { title: "My Benefits", links: benefitLinks },
+          { title: "Account Settings", links: settingsLinks },
+          { title: "Assistance", links: assistanceLinks },
+        ].map(({ title, links }) => (
+          <details key={title} className="overflow-hidden rounded-xl border border-[#E5D9EA] bg-[#F7F0FA]">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-3 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#563568] marker:hidden [&::-webkit-details-marker]:hidden">
+              <span>{title}</span>
+              <ChevronRight size={16} className="shrink-0 text-[#8061A0] transition-transform [details[open]_&]:rotate-90"/>
+            </summary>
+            <nav aria-label={`${title} navigation`} className="space-y-1 border-t border-[#E5D9EA] px-2 py-2">
+              {links.map(({ label, href, icon: Icon }) => (
+                <a key={label} href={href} onClick={close} className="group flex min-h-11 w-full items-center gap-3 rounded-lg bg-[#F7F0FA] px-3 py-2 text-left text-sm font-medium text-[#594B60] opacity-100 transition-colors hover:bg-[#E9DDF0] hover:text-[#563568] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0]">
+                  <Icon size={17} className="shrink-0 text-[#8061A0] opacity-100"/>
+                  <span className="flex-1 opacity-100">{label}</span>
+                  <ChevronRight size={15} className="shrink-0 text-[#A18DAA] opacity-100"/>
+                </a>
+              ))}
+            </nav>
+          </details>
+        ))}
       </div>
-      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Account Settings</p>
-        <nav aria-label="Account security and preferences" className="space-y-1">
-          {settingsLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
-        </nav>
-      </div>
-      <div className="mt-5 border-t border-[#E5D9EA] pt-4">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Assistance</p>
-        <nav aria-label="Assistance navigation" className="space-y-1">
-          {assistanceLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
-        </nav>
+      {/* Desktop: preserve the existing expanded sidebar groups and layout. */}
+      <div className="hidden lg:block">
+        <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Benefits</p>
+          <nav aria-label="Rewards and support navigation" className="space-y-1">
+            {benefitLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+          </nav>
+        </div>
+        <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Account Settings</p>
+          <nav aria-label="Account security and preferences" className="space-y-1">
+            {settingsLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+          </nav>
+        </div>
+        <div className="mt-5 border-t border-[#E5D9EA] pt-4">
+          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Assistance</p>
+          <nav aria-label="Assistance navigation" className="space-y-1">
+            {assistanceLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+          </nav>
+        </div>
       </div>
       <div className="mt-auto pt-5">
         <div className="border-t border-[#E5D9EA] pt-4">
