@@ -281,6 +281,9 @@ export const AccountPage: React.FC = () => {
                   })}
                 </div>
               )}
+              <div className="mt-6">
+                <CustomerAccountCentrePanel customer={customer} orders={orders} activeTab="reviews" standalone showReviewComposer />
+              </div>
             </section>}
             {activeSection === "profile" && <CustomerProfileSection customer={customer} onUpdated={setCustomer} />}
             {activeSection === "style-preferences" && <CustomerStylePreferencesSection />}
