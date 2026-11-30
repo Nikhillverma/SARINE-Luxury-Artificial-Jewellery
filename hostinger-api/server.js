@@ -508,6 +508,10 @@ app.use((error, _req, res, _next) => {
     });
   }
 
+  if (error.status === 413 || error.type === "entity.too.large") {
+    return res.status(413).json({ error: "The uploaded file is too large. Please choose a smaller file." });
+  }
+
   res.status(500).json({
     error: "An unexpected server error occurred"
   });
