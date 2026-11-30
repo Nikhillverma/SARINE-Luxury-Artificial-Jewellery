@@ -1097,8 +1097,9 @@ adminOnly.patch("/reviews/:id", async (req, res, next) => {
     await ensureReviewSchema();
     const reply = String(req.body?.adminReply || "").trim();
     if (reply.length > 1000) return res.status(400).json({ error: "Admin reply must be no longer than 1000 characters." });
-    const [result] = await pool.execute("UPDATE product_reviews SET admin_reply=? WHERE id=?", [reply || null, req.params.id]);
-    if (!result.affectedRows) return res.status(404).json({ error: "Review not found." });
+    const [existing] = await pool.execute("SELECT id FROM product_reviews WHERE id = ? LIMIT 1", [req.params.id]);
+    if (!existing.length) return res.status(404).json({ error: "Review not found." });
+    await pool.execute("UPDATE product_reviews SET admin_reply=? WHERE id=?", [reply || null, req.params.id]);
     res.json({ success: true });
   } catch (error) { next(error); }
 });
