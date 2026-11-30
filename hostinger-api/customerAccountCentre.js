@@ -94,10 +94,24 @@ async function ensureCustomerReviewMediaSchema() {
         INDEX idx_reviews_status_date (status, created_at),
         INDEX idx_reviews_customer_date (customer_id, created_at)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-      const [columns] = await pool.execute(
+      const [imageColumns] = await pool.execute(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'product_reviews' AND COLUMN_NAME = 'image_urls'"
+      );
+      if (!imageColumns.length) {
+        try { await pool.query("ALTER TABLE product_reviews ADD COLUMN image_urls TEXT NULL"); }
+        catch (error) { if (error.code !== "ER_DUP_FIELDNAME") throw error; }
+      }
+      const [customerColumns] = await pool.execute(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'product_reviews' AND COLUMN_NAME = 'customer_id'"
+      );
+      if (!customerColumns.length) {
+        try { await pool.query("ALTER TABLE product_reviews ADD COLUMN customer_id VARCHAR(191) NULL"); }
+        catch (error) { if (error.code !== "ER_DUP_FIELDNAME") throw error; }
+      }
+      const [videoColumns] = await pool.execute(
         "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'product_reviews' AND COLUMN_NAME = 'video_urls'"
       );
-      if (!columns.length) {
+      if (!videoColumns.length) {
         try { await pool.query("ALTER TABLE product_reviews ADD COLUMN video_urls TEXT NULL"); }
         catch (error) { if (error.code !== "ER_DUP_FIELDNAME") throw error; }
       }
