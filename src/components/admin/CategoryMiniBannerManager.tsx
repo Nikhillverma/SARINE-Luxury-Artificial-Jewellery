@@ -10,6 +10,7 @@ export const CategoryMiniBannerManager: React.FC<Props> = ({ categories }) => {
   const [selectedId, setSelectedId] = useState('');
   const [banners, setBanners] = useState<Record<string, CategoryMiniBanner>>({});
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState('');
@@ -27,7 +28,10 @@ export const CategoryMiniBannerManager: React.FC<Props> = ({ categories }) => {
     categoryMiniBannerAdminService.getAll().then(value => {
       if (active) setBanners(value);
     }).catch(err => {
-      if (active) setError(err instanceof Error ? err.message : 'Could not load category banners.');
+      if (active) {
+        setLoadFailed(true);
+        setError(err instanceof Error ? err.message : 'Could not load category banners. Refresh this page before saving.');
+      }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -58,7 +62,7 @@ export const CategoryMiniBannerManager: React.FC<Props> = ({ categories }) => {
   };
 
   const save = async () => {
-    if (saving || uploading || !selectedId) return;
+    if (saving || uploading || loading || loadFailed || !selectedId) return;
     if (current.enabled && !current.imageUrl.trim()) {
       setError('Upload a banner image before enabling this category banner.');
       return;
@@ -108,7 +112,7 @@ export const CategoryMiniBannerManager: React.FC<Props> = ({ categories }) => {
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E7DCEB] px-4 py-3 text-xs hover:bg-[#FAF5FC]"><ImagePlus size={15}/>{uploading ? 'Uploading…' : 'Upload banner image'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event => { void upload(event.target.files?.[0]); event.currentTarget.value = ''; }} className="sr-only"/></label>
         <p className="text-[10px] text-[#8E769E]">JPG, PNG or WebP. A wide landscape image works best. Uploaded to your existing Hostinger media library.</p>
       </div>
-      <div className="flex justify-end"><button type="button" onClick={() => void save()} disabled={loading || saving || uploading} className="inline-flex items-center gap-2 rounded-xl bg-[#4A1D5C] px-5 py-3 text-xs font-semibold text-white disabled:opacity-50"><Save size={14}/>{loading ? 'Loading…' : saving ? 'Saving…' : 'Save category banner'}</button></div>
+      <div className="flex justify-end"><button type="button" onClick={() => void save()} disabled={loading || loadFailed || saving || uploading} className="inline-flex items-center gap-2 rounded-xl bg-[#4A1D5C] px-5 py-3 text-xs font-semibold text-white disabled:opacity-50"><Save size={14}/>{loading ? 'Loading…' : saving ? 'Saving…' : 'Save category banner'}</button></div>
     </section>
   );
 };
