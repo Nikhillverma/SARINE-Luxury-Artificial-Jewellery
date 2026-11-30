@@ -44,7 +44,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
   }, []);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const { wishlistIds, wishlistProducts, loading: wishlistLoading, removeFromWishlist, syncWithAccount, disconnectAccount } = useWishlist();
+  const { wishlistIds, wishlistProducts, loading: wishlistLoading, removeFromWishlist } = useWishlist();
   const [reviews, setReviews] = useState<CustomerReviewRecord[]>([]);
   const [vouchers, setVouchers] = useState<CustomerVoucherRecord[]>([]);
   const [voucherFilter, setVoucherFilter] = useState<"all" | "available" | "used" | "expired">("all");
@@ -62,11 +62,7 @@ export const CustomerAccountCentrePanel: React.FC<{ customer: CustomerIdentity; 
   const [timeline, setTimeline] = useState<Awaited<ReturnType<typeof customerAccountService.getOrderTimeline>> | null>(null);
   const [timelineLoading, setTimelineLoading] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    syncWithAccount().catch((err) => { if (active) setError(err instanceof Error ? err.message : "Unable to sync your wishlist."); });
-    return () => { active = false; disconnectAccount(); };
-  }, [customer.id, syncWithAccount, disconnectAccount]);
+
 
   const refreshReviews = async () => { const result = await customerAccountService.getReviews(); setReviews(result.reviews); };
   const refreshVouchers = async () => { const result = await customerAccountService.getVouchers(); setVouchers(result.vouchers); };
