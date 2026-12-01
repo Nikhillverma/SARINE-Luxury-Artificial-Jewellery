@@ -208,7 +208,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
               <span className="!text-[color:var(--plum)] font-medium text-sm font-sans tracking-tight">{formatInr(product.price)}</span>
               {product.compareAtPrice && <span className="!text-[color:var(--muted)] line-through text-xs font-sans">{formatInr(product.compareAtPrice)}</span>}
             </>
-          )}          </div>
+          )}
+          </div>
           <div className="relative flex shrink-0 items-center justify-center">
             {variantPickerOpen && availableVariants.length > 1 && (
               <div id={variantPickerId}
