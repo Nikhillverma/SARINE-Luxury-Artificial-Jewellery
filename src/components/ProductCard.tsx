@@ -119,12 +119,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
 
         {reviewSummary && reviewSummary.count > 0 && (
           <div
-            className="absolute bottom-2 right-2 z-20 inline-flex items-center gap-1 rounded-sm bg-black/65 px-2 py-1 text-[11px] font-sans font-medium leading-none text-white shadow-sm backdrop-blur-[2px]"
+            className="absolute bottom-2 right-2 z-20 inline-flex items-center gap-1 bg-transparent p-0 text-[11px] font-sans font-medium leading-none"
             role="img"
             aria-label={`Rated ${reviewSummary.average.toFixed(1)} out of 5 from ${reviewSummary.count} ratings`}
           >
-            <Star size={11} fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
-            <span>{reviewSummary.average.toFixed(1)} ({reviewSummary.count})</span>
+            <Star size={11} fill="currentColor" strokeWidth={1.5} className="text-[#D4A017] [filter:drop-shadow(0_1px_2px_rgba(255,255,255,0.9))]" aria-hidden="true" />
+            <span className="text-black [text-shadow:0_1px_3px_rgba(255,255,255,0.9)]">{reviewSummary.average.toFixed(1)} ({reviewSummary.count})</span>
           </div>
         )}
 
