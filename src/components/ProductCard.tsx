@@ -197,6 +197,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
 
         {/* Price Row */}
         <div className="sarine-product-card__price mt-1.5 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {campaignDiscount > 0 ? (
             <>
               <span className="!text-[color:var(--plum)] font-semibold text-sm font-sans tracking-tight">{formatInr(campaignPrice)}</span>
@@ -207,7 +208,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
               <span className="!text-[color:var(--plum)] font-medium text-sm font-sans tracking-tight">{formatInr(product.price)}</span>
               {product.compareAtPrice && <span className="!text-[color:var(--muted)] line-through text-xs font-sans">{formatInr(product.compareAtPrice)}</span>}
             </>
-          )}
+          )}          </div>
           <div className="relative flex shrink-0 items-center justify-center">
             {variantPickerOpen && availableVariants.length > 1 && (
               <div id={variantPickerId}
