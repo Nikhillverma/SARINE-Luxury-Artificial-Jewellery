@@ -125,29 +125,53 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => clearInterval(timer);
   }, [managedAnnouncement]);
 
-  // Hide the sticky brand/navigation header on downward scroll and reveal it on upward scroll.
-  // The announcement ticker remains in normal document flow above the sticky header.
+  // Direction-aware sticky header behaviour.
+  // Accumulate movement across scroll events: mobile browsers often emit many
+  // small deltas, so comparing each event with a fixed threshold is unreliable.
+  // The announcement ticker is a separate, non-sticky element above this header.
   useEffect(() => {
-    let lastScrollY = window.scrollY;
-    let ticking = false;
+    const getScrollTop = () => Math.max(
+      0,
+      document.scrollingElement?.scrollTop ?? window.pageYOffset ?? window.scrollY
+    );
+
+    let lastScrollY = getScrollTop();
+    let accumulatedDelta = 0;
+    let direction = 0;
+    let frameRequested = false;
 
     const handleScroll = () => {
-      if (ticking) return;
-      ticking = true;
+      if (frameRequested) return;
+      frameRequested = true;
+
       window.requestAnimationFrame(() => {
-        const currentScrollY = window.scrollY;
-        const scrollDelta = currentScrollY - lastScrollY;
+        const currentScrollY = getScrollTop();
+        const delta = currentScrollY - lastScrollY;
+        lastScrollY = currentScrollY;
 
         if (isMobileMenuOpen || currentScrollY <= 80) {
+          accumulatedDelta = 0;
+          direction = 0;
           setIsHeaderHidden(false);
-        } else if (scrollDelta > 6) {
-          setIsHeaderHidden(true);
-        } else if (scrollDelta < -6) {
-          setIsHeaderHidden(false);
+        } else if (delta !== 0) {
+          const nextDirection = delta > 0 ? 1 : -1;
+          if (nextDirection !== direction) {
+            direction = nextDirection;
+            accumulatedDelta = delta;
+          } else {
+            accumulatedDelta += delta;
+          }
+
+          if (accumulatedDelta >= 8) {
+            setIsHeaderHidden(true);
+            accumulatedDelta = 0;
+          } else if (accumulatedDelta <= -8) {
+            setIsHeaderHidden(false);
+            accumulatedDelta = 0;
+          }
         }
 
-        lastScrollY = currentScrollY;
-        ticking = false;
+        frameRequested = false;
       });
     };
 
@@ -279,7 +303,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
       <header
-        className={`sarine-global-header sticky top-0 z-40 bg-[var(--white)] border-b border-[var(--white)] shadow-xs transition-transform duration-300 ease-in-out will-change-transform ${isHeaderHidden ? '-translate-y-full' : 'translate-y-0'}`}
+        className="sarine-global-header sticky top-0 z-40 bg-[var(--white)] border-b border-[var(--white)] shadow-xs"
+        style={{
+          transform: isHeaderHidden ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
+          transition: 'transform 280ms ease-in-out',
+          willChange: 'transform',
+          pointerEvents: isHeaderHidden ? 'none' : 'auto'
+        }}
         onMouseLeave={handleMouseLeave}
       >
         {/* TIER 2: MAIN BRAND HEADER (Warm Pale Ivory/Lavender #FAF5FC) */}
