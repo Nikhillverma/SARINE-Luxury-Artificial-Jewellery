@@ -160,48 +160,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
             View Piece
           </span>
         </Link>
-        {/* Quick add to bag */}
-        <button
-          type="button"
-          onClick={handleQuickAddClick}
-          disabled={!canQuickAdd}
-          aria-label={availableVariants.length > 1 ? `Choose an option for ${product.name}` : `Add ${product.name} to bag`}
-          aria-expanded={availableVariants.length > 1 ? variantPickerOpen : undefined}
-          aria-controls={availableVariants.length > 1 ? variantPickerId : undefined}
-          className="absolute right-2 bottom-2 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--white)] !text-[color:var(--plum)] shadow-md transition-all duration-200 hover:bg-[var(--plum)] hover:!text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
-        >
-          <Plus size={20} strokeWidth={1.8} aria-hidden="true" />
-        </button>
-
-        {/* Variant chooser appears only when a product has multiple available options. */}
-        {variantPickerOpen && availableVariants.length > 1 && (
-          <div id={variantPickerId}
-          className="absolute bottom-14 right-2 z-30 w-36 max-w-full overflow-hidden rounded-sm border border-[var(--border)] bg-[var(--white)] shadow-xl">
-            <p className="border-b border-[var(--border)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] !text-[color:var(--body)]">
-              Choose option
-            </p>
-            <div className="max-h-36 overflow-y-auto p-1">
-              {availableVariants.map(variant => (
-                <button
-                  key={variant.id}
-                  type="button"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    handleVariantSelect(variant);
-                  }}
-                  className="block w-full rounded-xs px-2.5 py-2 text-left text-[11px] !text-[color:var(--heading)] transition-colors hover:bg-[var(--tint)] touch-manipulation"
-                >
-                  {variant.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Editorial Content */}
-      <div className="flex flex-col flex-grow px-2.5 pt-2.5 pb-2.5">
+      <div className="relative flex flex-col flex-grow px-2.5 pt-2.5 pb-2.5">
         {/* Category / Type Label */}
         <div className="flex min-w-0 items-center justify-between gap-1.5 mb-1">
           <span className="sarine-product-card__type min-w-0 truncate text-[10px] uppercase tracking-[0.13em] !text-[color:var(--gold-text)] font-sans font-medium">
@@ -245,6 +207,45 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
               {product.compareAtPrice && <span className="!text-[color:var(--muted)] line-through text-xs font-sans">{formatInr(product.compareAtPrice)}</span>}
             </>
           )}
+        </div>
+
+        {/* Quick add sits below the image, aligned to the bottom-right of product details. */}
+        <div className="relative mt-2 flex justify-end">
+          {variantPickerOpen && availableVariants.length > 1 && (
+            <div id={variantPickerId}
+              className="absolute bottom-10 right-0 z-30 w-36 max-w-full overflow-hidden rounded-sm border border-[var(--border)] bg-[var(--white)] shadow-xl">
+              <p className="border-b border-[var(--border)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] !text-[color:var(--body)]">
+                Choose option
+              </p>
+              <div className="max-h-36 overflow-y-auto p-1">
+                {availableVariants.map(variant => (
+                  <button
+                    key={variant.id}
+                    type="button"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      handleVariantSelect(variant);
+                    }}
+                    className="block w-full rounded-xs px-2.5 py-2 text-left text-[11px] !text-[color:var(--heading)] transition-colors hover:bg-[var(--tint)] touch-manipulation"
+                  >
+                    {variant.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleQuickAddClick}
+            disabled={!canQuickAdd}
+            aria-label={availableVariants.length > 1 ? `Choose an option for ${product.name}` : `Add ${product.name} to bag`}
+            aria-expanded={availableVariants.length > 1 ? variantPickerOpen : undefined}
+            aria-controls={availableVariants.length > 1 ? variantPickerId : undefined}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--gold)] bg-[var(--gold)] !text-white shadow-sm transition-all duration-200 hover:brightness-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
+          >
+            <Plus size={16} strokeWidth={2} aria-hidden="true" />
+          </button>
         </div>
       </div>
     </article>
