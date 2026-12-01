@@ -80,6 +80,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [managedTrustMessages, setManagedTrustMessages] = useState<string[]>([]);
   const [headerTagline, setHeaderTagline] = useState(DEFAULT_SITE_CHROME.header.tagline);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const [isHeaderFixed, setIsHeaderFixed] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const headerPlaceholderRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
 
   // Mobile Accordion state
   const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({
@@ -125,58 +129,83 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => clearInterval(timer);
   }, [managedAnnouncement]);
 
-  // Direction-aware sticky header behaviour.
-  // Accumulate movement across scroll events: mobile browsers often emit many
-  // small deltas, so comparing each event with a fixed threshold is unreliable.
-  // The announcement ticker is a separate, non-sticky element above this header.
+  // The announcement bar scrolls away normally. Once the main header reaches
+  // the top edge, pin only that header to the viewport. Direction changes then
+  // slide it out/in without changing the document's layout.
   useEffect(() => {
     const getScrollTop = () => Math.max(
       0,
       document.scrollingElement?.scrollTop ?? window.pageYOffset ?? window.scrollY
     );
 
+    const measureHeader = () => {
+      const height = headerRef.current?.getBoundingClientRect().height ?? 0;
+      if (height > 0) setHeaderHeight(height);
+    };
+
     let lastScrollY = getScrollTop();
     let accumulatedDelta = 0;
     let direction = 0;
     let frameRequested = false;
 
+    const processScroll = () => {
+      const currentScrollY = getScrollTop();
+      const delta = currentScrollY - lastScrollY;
+      lastScrollY = currentScrollY;
+
+      const placeholderTop = headerPlaceholderRef.current?.getBoundingClientRect().top ?? 0;
+      const shouldFixHeader = placeholderTop <= 0;
+
+      if (shouldFixHeader) {
+        measureHeader();
+        setIsHeaderFixed(true);
+      } else {
+        setIsHeaderFixed(false);
+        setIsHeaderHidden(false);
+        accumulatedDelta = 0;
+        direction = 0;
+      }
+
+      if (isMobileMenuOpen || !shouldFixHeader || currentScrollY <= 0) {
+        accumulatedDelta = 0;
+        direction = 0;
+        setIsHeaderHidden(false);
+      } else if (delta !== 0) {
+        const nextDirection = delta > 0 ? 1 : -1;
+        if (nextDirection !== direction) {
+          direction = nextDirection;
+          accumulatedDelta = delta;
+        } else {
+          accumulatedDelta += delta;
+        }
+
+        if (accumulatedDelta >= 8) {
+          setIsHeaderHidden(true);
+          accumulatedDelta = 0;
+        } else if (accumulatedDelta <= -8) {
+          setIsHeaderHidden(false);
+          accumulatedDelta = 0;
+        }
+      }
+    };
+
     const handleScroll = () => {
       if (frameRequested) return;
       frameRequested = true;
-
       window.requestAnimationFrame(() => {
-        const currentScrollY = getScrollTop();
-        const delta = currentScrollY - lastScrollY;
-        lastScrollY = currentScrollY;
-
-        if (isMobileMenuOpen || currentScrollY <= 80) {
-          accumulatedDelta = 0;
-          direction = 0;
-          setIsHeaderHidden(false);
-        } else if (delta !== 0) {
-          const nextDirection = delta > 0 ? 1 : -1;
-          if (nextDirection !== direction) {
-            direction = nextDirection;
-            accumulatedDelta = delta;
-          } else {
-            accumulatedDelta += delta;
-          }
-
-          if (accumulatedDelta >= 8) {
-            setIsHeaderHidden(true);
-            accumulatedDelta = 0;
-          } else if (accumulatedDelta <= -8) {
-            setIsHeaderHidden(false);
-            accumulatedDelta = 0;
-          }
-        }
-
+        processScroll();
         frameRequested = false;
       });
     };
 
+    measureHeader();
+    processScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('resize', measureHeader);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', measureHeader);
+    };
   }, [isMobileMenuOpen]);
 
   // Lock body scroll when mobile menu is open
@@ -302,254 +331,26 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-      <header
-        className="sarine-global-header sticky top-0 z-40 bg-[var(--white)] border-b border-[var(--white)] shadow-xs"
-        style={{
-          transform: isHeaderHidden ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
-          transition: 'transform 280ms ease-in-out',
-          willChange: 'transform',
-          pointerEvents: isHeaderHidden ? 'none' : 'auto'
-        }}
-        onMouseLeave={handleMouseLeave}
+      <div
+        ref={headerPlaceholderRef}
+        style={isHeaderFixed ? { height: `${headerHeight}px` } : undefined}
       >
-        {/* TIER 2: MAIN BRAND HEADER (Warm Pale Ivory/Lavender #FAF5FC) */}
-        <div className="bg-[var(--white)]">
-          <div className="site-container py-3 sm:py-4 flex items-center justify-between gap-4">
-            {/* Left: SARINE Wordmark with Diamond Star Motif & Tagline */}
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center text-[#302438] hover:text-[color:var(--plum)] transition-colors lg:hidden cursor-pointer rounded-xs"
-                aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                aria-expanded={isMobileMenuOpen}
-                aria-controls="sarine-mobile-navigation"
-              >
-                {isMobileMenuOpen ? <X size={22} strokeWidth={1.5} /> : <Menu size={22} strokeWidth={1.5} />}
-              </button>
-
-              <Link to="/" className="flex flex-col items-center group">
-                <span className="font-serif text-[26px] sm:text-[34px] tracking-[0.24em] text-[color:var(--heading)] uppercase font-normal leading-tight group-hover:text-[color:var(--gold)] transition-colors">
-                  SARINE
-                </span>
-                <div className="flex items-center justify-center w-full my-0.5 gap-2 px-1">
-                  <div className="h-[1px] flex-1 bg-[var(--white)]" />
-                  <svg
-                    className="w-2.5 h-2.5 text-[#FFFFFF] shrink-0"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-                  </svg>
-                  <div className="h-[1px] flex-1 bg-[var(--white)]" />
-                </div>
-                <span className="text-[8px] sm:text-[9px] tracking-[0.32em] text-[color:var(--body)] uppercase font-sans font-medium whitespace-nowrap">
-                  {headerTagline || 'LUXURY ARTIFICIAL JEWELLERY'}
-                </span>
-              </Link>
-            </div>
-
-            {/* Centre: Wide Rounded Search Bar (Desktop) */}
-            <div className="hidden lg:flex flex-1 max-w-xl mx-4 xl:mx-8">
-              <div
-                onClick={() => setIsSearchOpen(true)}
-                className="w-full flex items-center bg-white border border-[#FFFFFF] hover:border-[var(--plum)] rounded-full px-4 py-2 cursor-pointer shadow-2xs transition-all group"
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setIsSearchOpen(true);
-                  }
-                }}
-                aria-label="Search for jewellery, collections, or more..."
-              >
-                <Search size={16} className="text-[color:var(--plum)] shrink-0 mr-3" strokeWidth={1.75} />
-                <span className="text-[13px] text-[color:var(--body)] italic tracking-wide flex-1 select-none">
-                  Search for jewellery, collections, or more...
-                </span>
-                <span className="w-[1px] h-4 bg-[var(--border)] mx-2.5 shrink-0" />
-                <span
-                  title="Search Filters"
-                  className="p-1 text-[color:var(--plum)] hover:text-[color:var(--gold)] transition-colors"
-                >
-                  <SlidersHorizontal size={15} strokeWidth={1.75} />
-                </span>
-              </div>
-            </div>
-
-            {/* Right: Account, Wishlist, Bag */}
-            <div className="flex items-center space-x-1.5 sm:space-x-3">
-              {/* Mobile Quick Search Button */}
-              <button
-                onClick={() => setIsSearchOpen(true)}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-[#302438] hover:text-[color:var(--plum)] transition-colors lg:hidden cursor-pointer rounded-full hover:bg-[var(--white)]"
-                aria-label="Open search"
-              >
-                <Search size={20} strokeWidth={1.5} />
-              </button>
-
-              {/* Customer Account & Orders Dropdown */}
-              <div
-                className="relative"
-                onMouseEnter={handleAccountMouseEnter}
-                onMouseLeave={handleAccountMouseLeave}
-              >
-                <Link
-                  to="/account"
-                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-[#302438] hover:text-[color:var(--plum)] transition-colors cursor-pointer group"
-                  aria-label="My Account"
-                  title="My Account"
-                >
-                  <User size={19} strokeWidth={1.5} className="text-[color:var(--plum)] shrink-0" />
-                  <span className="text-[13px] font-medium text-[#302438] group-hover:text-[color:var(--plum)]">
-                    My Account
-                  </span>
-                  <ChevronDown
-                    size={13}
-                    className={`text-[color:var(--plum)] transition-transform duration-200 ${
-                      isAccountMenuOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </Link>
-
-                {/* Mobile Account Icon Only */}
-                <Link
-                  to="/account"
-                  className="sm:hidden inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-[#302438] hover:text-[color:var(--plum)] transition-colors rounded-full hover:bg-[var(--white)]"
-                  aria-label="My Account"
-                >
-                  <User size={19} strokeWidth={1.5} className="text-[color:var(--plum)]" />
-                </Link>
-
-                {/* Account & Orders Dropdown Menu */}
-                <div
-                  className={`absolute right-0 top-full mt-1.5 w-68 bg-white border border-[var(--border)] shadow-xl py-2 z-50 transition-all duration-200 rounded-xs ${
-                    isAccountMenuOpen
-                      ? 'opacity-100 translate-y-0 visible pointer-events-auto'
-                      : 'opacity-0 -translate-y-1 invisible pointer-events-none'
-                  }`}
-                  onMouseEnter={() => {
-                    if (accountTimerRef.current) {
-                      clearTimeout(accountTimerRef.current);
-                      accountTimerRef.current = null;
-                    }
-                  }}
-                  onMouseLeave={handleAccountMouseLeave}
-                >
-                  <div className="px-4 py-2 border-b border-[var(--border)]">
-                    <p className="text-[10px] uppercase tracking-wider text-[color:var(--plum)] font-semibold">
-                      Customer Account & Orders
-                    </p>
-                    <p className="text-[11px] text-[color:var(--body)] mt-0.5">
-                      Track shipments & manage account
-                    </p>
-                  </div>
-
-                  <div className="py-1 text-xs">
-                    {/* Track Order */}
-                    <Link
-                      to="/track-order"
-                      onClick={() => setIsAccountMenuOpen(false)}
-                      className="min-h-[44px] flex items-center gap-3 px-4 py-2 text-[#302438] hover:bg-[var(--tint)] hover:text-[color:var(--plum)] transition-colors group"
-                    >
-                      <Truck size={15} className="text-[color:var(--plum)] shrink-0" />
-                      <div>
-                        <span className="font-medium block text-xs group-hover:text-[color:var(--plum)]">Track My Order</span>
-                        <span className="text-[10px] text-[color:var(--body)]">Check live delivery status</span>
-                      </div>
-                    </Link>
-
-                    {/* Saved Wishlist */}
-                    <button
-                      onClick={() => {
-                        setIsAccountMenuOpen(false);
-                        openWishlist();
-                      }}
-                      className="min-h-[44px] flex items-center gap-3 px-4 py-2 text-[#302438] hover:bg-[var(--tint)] hover:text-[color:var(--plum)] transition-colors w-full text-left cursor-pointer group"
-                    >
-                      <Heart size={15} className="text-[color:var(--plum)] shrink-0" />
-                      <div className="flex-1 flex items-center justify-between">
-                        <div>
-                          <span className="font-medium block text-xs group-hover:text-[color:var(--plum)]">Saved Wishlist</span>
-                          <span className="text-[10px] text-[color:var(--body)]">All your favourite pieces</span>
-                        </div>
-                        {wishlistCount > 0 && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded-full font-bold bg-[var(--rose)] text-white" style={{ color: "var(--white)" }}>
-                            {wishlistCount}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-
-                    {/* Concierge & Support */}
-                    <div className="border-t border-[var(--border)] mt-1 pt-1">
-                      <Link
-                        to="/contact"
-                        onClick={() => setIsAccountMenuOpen(false)}
-                        className="min-h-[44px] flex items-center gap-3 px-4 py-2 text-[#302438] hover:bg-[var(--tint)] hover:text-[color:var(--plum)] transition-colors group"
-                      >
-                        <HelpCircle size={15} className="text-[color:var(--plum)] shrink-0" />
-                        <div>
-                          <span className="font-medium block text-xs group-hover:text-[color:var(--plum)]">Help & Support</span>
-                          <span className="text-[10px] text-[color:var(--body)]">Help, inquiries & FAQs</span>
-                        </div>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Subtle divider */}
-              <span className="w-[1px] h-5 bg-[var(--border)] hidden sm:block" />
-
-              {/* Wishlist Button with Label & Numeric Badge */}
-              <button
-                onClick={openWishlist}
-                className="relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 py-1.5 text-[#302438] hover:text-[color:var(--plum)] transition-colors cursor-pointer group rounded-xs hover:bg-[var(--white)]"
-                aria-label={`Wishlist with ${wishlistCount} saved pieces`}
-                title="View Wishlist"
-              >
-                <div className="relative">
-                  <Heart size={20} strokeWidth={1.5} className="text-[color:var(--plum)]" />
-                  <span className="absolute -top-2 -right-2 min-w-4 h-4 px-1 bg-[var(--rose)] text-white text-[10px] font-sans font-medium rounded-full flex items-center justify-center" style={{ color: "var(--white)" }}>
-                    {wishlistCount}
-                  </span>
-                </div>
-                <span className="text-[13px] font-medium text-[#302438] group-hover:text-[color:var(--plum)] hidden sm:inline">
-                  Wishlist
-                </span>
-              </button>
-
-              {/* Subtle divider */}
-              <span className="w-[1px] h-5 bg-[var(--border)] hidden sm:block" />
-
-              {/* Bag Button with Label & Numeric Badge */}
-              <button
-                onClick={openDrawer}
-                className="relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 py-1.5 text-[#302438] hover:text-[color:var(--plum)] transition-colors cursor-pointer group rounded-xs hover:bg-[var(--white)]"
-                aria-label={`Shopping Bag with ${itemCount} items`}
-                title="Shopping Bag"
-              >
-                <div className="relative">
-                  <ShoppingBag size={20} strokeWidth={1.5} className="text-[color:var(--plum)]" />
-                  <span className="absolute -top-2 -right-2 min-w-4 h-4 px-1 bg-[var(--rose)] text-white text-[10px] font-sans font-medium rounded-full flex items-center justify-center" style={{ color: "var(--white)" }}>
-                    {itemCount}
-                  </span>
-                </div>
-                <span className="text-[13px] font-medium text-[#302438] group-hover:text-[color:var(--plum)] hidden sm:inline">
-                  Bag
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* TIER 3: SECONDARY NAVIGATION BAR (Pale Ivory/Lavender #FAF5FC with Delicate Champagne Gold Borders) */}
-        <nav
-          className="hidden lg:block bg-[var(--white)] border-t border-[var(--white)] border-b border-[var(--white)]"
-          aria-label="Main Category Navigation"
+        <header
+          ref={headerRef}
+          className="sarine-global-header bg-[var(--white)] border-b border-[var(--white)] shadow-xs"
+          style={{
+            position: isHeaderFixed ? 'fixed' : 'relative',
+            top: isHeaderFixed ? 0 : undefined,
+            left: isHeaderFixed ? 0 : undefined,
+            right: isHeaderFixed ? 0 : undefined,
+            width: '100%',
+            zIndex: 40,
+            transform: isHeaderFixed && isHeaderHidden ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
+            transition: 'transform 280ms ease-in-out',
+            willChange: 'transform',
+            pointerEvents: isHeaderFixed && isHeaderHidden ? 'none' : 'auto'
+          }}
+          onMouseLeave={handleMouseLeave}
         >
           <div className="site-container flex items-center justify-center space-x-6 xl:space-x-8 text-[13px] font-sans">
             {/* 1. Home */}
@@ -2028,7 +1829,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
         )}
-      </header>
+        </header>
+      </div>
 
       {/* Global Search Overlay */}
       <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
