@@ -30,8 +30,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
   const [variantPickerOpen, setVariantPickerOpen] = React.useState(false);
   const [quickAddSuccess, setQuickAddSuccess] = React.useState(false);
   const [quickAddPopped, setQuickAddPopped] = React.useState(false);
-  const quickAddSuccessTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const quickAddPopTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quickAddSuccessTimer = React.useRef<number | null>(null);
+  const quickAddPopTimer = React.useRef<number | null>(null);
 
   React.useEffect(() => () => {
     if (quickAddSuccessTimer.current) window.clearTimeout(quickAddSuccessTimer.current);
