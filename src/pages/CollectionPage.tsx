@@ -46,6 +46,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   const selectedCategorySlug = searchParams.get('category') || '';
   const searchParamQuery = searchParams.get('search') || '';
   const searchParamPrice = searchParams.get('price') || 'all';
+  const searchParamMin = searchParams.get('price_min') || '';
+  const searchParamMax = searchParams.get('price_max') || '';
   const searchParamSort = searchParams.get('sort') || 'newest';
   const searchParamType = searchParams.get('type') || '';
   const searchParamOccasion = searchParams.get('occasion') || '';
@@ -57,8 +59,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   const [searchQuery, setSearchQuery] = useState<string>(searchParamQuery);
   const [sortBy, setSortBy] = useState<string>(searchParamSort);
   const [pricePreset, setPricePreset] = useState<string>(searchParamPrice);
-  const [customMin, setCustomMin] = useState<string>('');
-  const [customMax, setCustomMax] = useState<string>('');
+  const [customMin, setCustomMin] = useState<string>(searchParamMin);
+  const [customMax, setCustomMax] = useState<string>(searchParamMax);
   const [selectedType, setSelectedType] = useState<string>(searchParamType);
   const [selectedOccasion, setSelectedOccasion] = useState<string>(searchParamOccasion);
   const [selectedMetal, setSelectedMetal] = useState<string>(searchParamMetal);
@@ -72,20 +74,30 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   const openMobileFilters = () => {
     setDraftCategorySlug(selectedCategorySlug);
     setPricePreset(searchParamPrice);
-    setCustomMin('');
-    setCustomMax('');
+    setCustomMin(searchParamMin);
+    setCustomMax(searchParamMax);
     setSelectedType(searchParamType);
     setSelectedOccasion(searchParamOccasion);
     setSelectedMetal(searchParamMetal);
     setSelectedPlating(searchParamPlating);
     setSelectedStone(searchParamStone);
     setInStockOnly(false);
-    setFilterBaseline(JSON.stringify({ category: selectedCategorySlug, pricePreset: searchParamPrice, customMin: '', customMax: '', selectedType: searchParamType, selectedOccasion: searchParamOccasion, selectedMetal: searchParamMetal, selectedPlating: searchParamPlating, selectedStone: searchParamStone, inStockOnly: false }));
+    setFilterBaseline(JSON.stringify({ category: selectedCategorySlug, pricePreset: searchParamPrice, customMin: searchParamMin, customMax: searchParamMax, selectedType: searchParamType, selectedOccasion: searchParamOccasion, selectedMetal: searchParamMetal, selectedPlating: searchParamPlating, selectedStone: searchParamStone, inStockOnly: false }));
     setShowMobileFilters(true);
     setShowMobileSort(false);
   };
 
   const closeMobileFilters = () => {
+    setDraftCategorySlug(selectedCategorySlug);
+    setPricePreset(searchParamPrice);
+    setCustomMin(searchParamMin);
+    setCustomMax(searchParamMax);
+    setSelectedType(searchParamType);
+    setSelectedOccasion(searchParamOccasion);
+    setSelectedMetal(searchParamMetal);
+    setSelectedPlating(searchParamPlating);
+    setSelectedStone(searchParamStone);
+    setInStockOnly(false);
     setShowMobileFilters(false);
     setFilterBaseline(null);
   };
@@ -94,7 +106,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
     const next = new URLSearchParams(searchParams);
     const values: Record<string, string | null> = {
       category: draftCategorySlug || null,
-      price: pricePreset === 'all' ? null : pricePreset,
+      price: customMin || customMax || pricePreset === 'all' ? null : pricePreset,
       price_min: customMin || null,
       price_max: customMax || null,
       type: selectedType || null,
@@ -120,6 +132,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   useEffect(() => {
     setPricePreset(searchParamPrice);
   }, [searchParamPrice]);
+
+  useEffect(() => { setCustomMin(searchParamMin); }, [searchParamMin]);
+  useEffect(() => { setCustomMax(searchParamMax); }, [searchParamMax]);
 
   useEffect(() => {
     setSelectedType(searchParamType);
