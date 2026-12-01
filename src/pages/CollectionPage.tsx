@@ -39,11 +39,15 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   const [loading, setLoading] = useState<boolean>(true);
   const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
   const [showMobileSort, setShowMobileSort] = useState<boolean>(false);
+  const [draftCategorySlug, setDraftCategorySlug] = useState<string>(searchParams.get('category') || '');
+  const [filterBaseline, setFilterBaseline] = useState<string | null>(null);
 
   // URL Query Parameters
   const selectedCategorySlug = searchParams.get('category') || '';
   const searchParamQuery = searchParams.get('search') || '';
   const searchParamPrice = searchParams.get('price') || 'all';
+  const searchParamMin = searchParams.get('price_min') || '';
+  const searchParamMax = searchParams.get('price_max') || '';
   const searchParamSort = searchParams.get('sort') || 'newest';
   const searchParamType = searchParams.get('type') || '';
   const searchParamOccasion = searchParams.get('occasion') || '';
@@ -55,14 +59,66 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   const [searchQuery, setSearchQuery] = useState<string>(searchParamQuery);
   const [sortBy, setSortBy] = useState<string>(searchParamSort);
   const [pricePreset, setPricePreset] = useState<string>(searchParamPrice);
-  const [customMin, setCustomMin] = useState<string>('');
-  const [customMax, setCustomMax] = useState<string>('');
+  const [customMin, setCustomMin] = useState<string>(searchParamMin);
+  const [customMax, setCustomMax] = useState<string>(searchParamMax);
   const [selectedType, setSelectedType] = useState<string>(searchParamType);
   const [selectedOccasion, setSelectedOccasion] = useState<string>(searchParamOccasion);
   const [selectedMetal, setSelectedMetal] = useState<string>(searchParamMetal);
   const [selectedPlating, setSelectedPlating] = useState<string>(searchParamPlating);
   const [selectedStone, setSelectedStone] = useState<string>(searchParamStone);
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
+
+  const getFilterSnapshot = () => JSON.stringify({ category: draftCategorySlug, pricePreset, customMin, customMax, selectedType, selectedOccasion, selectedMetal, selectedPlating, selectedStone, inStockOnly });
+  const hasMobileFilterChanges = filterBaseline !== null && getFilterSnapshot() !== filterBaseline;
+
+  const openMobileFilters = () => {
+    setDraftCategorySlug(selectedCategorySlug);
+    setPricePreset(searchParamPrice);
+    setCustomMin(searchParamMin);
+    setCustomMax(searchParamMax);
+    setSelectedType(searchParamType);
+    setSelectedOccasion(searchParamOccasion);
+    setSelectedMetal(searchParamMetal);
+    setSelectedPlating(searchParamPlating);
+    setSelectedStone(searchParamStone);
+    setInStockOnly(false);
+    setFilterBaseline(JSON.stringify({ category: selectedCategorySlug, pricePreset: searchParamPrice, customMin: searchParamMin, customMax: searchParamMax, selectedType: searchParamType, selectedOccasion: searchParamOccasion, selectedMetal: searchParamMetal, selectedPlating: searchParamPlating, selectedStone: searchParamStone, inStockOnly: false }));
+    setShowMobileFilters(true);
+    setShowMobileSort(false);
+  };
+
+  const closeMobileFilters = () => {
+    setDraftCategorySlug(selectedCategorySlug);
+    setPricePreset(searchParamPrice);
+    setCustomMin(searchParamMin);
+    setCustomMax(searchParamMax);
+    setSelectedType(searchParamType);
+    setSelectedOccasion(searchParamOccasion);
+    setSelectedMetal(searchParamMetal);
+    setSelectedPlating(searchParamPlating);
+    setSelectedStone(searchParamStone);
+    setInStockOnly(false);
+    setShowMobileFilters(false);
+    setFilterBaseline(null);
+  };
+
+  const applyMobileFilters = () => {
+    const next = new URLSearchParams(searchParams);
+    const values: Record<string, string | null> = {
+      category: draftCategorySlug || null,
+      price: customMin || customMax || pricePreset === 'all' ? null : pricePreset,
+      price_min: customMin || null,
+      price_max: customMax || null,
+      type: selectedType || null,
+      occasion: selectedOccasion || null,
+      metal: selectedMetal || null,
+      plating: selectedPlating || null,
+      stone: selectedStone || null
+    };
+    Object.entries(values).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key));
+    setSearchParams(next);
+    closeMobileFilters();
+  };
 
   // Sync with URL params
   useEffect(() => {
@@ -76,6 +132,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   useEffect(() => {
     setPricePreset(searchParamPrice);
   }, [searchParamPrice]);
+
+  useEffect(() => { setCustomMin(searchParamMin); }, [searchParamMin]);
+  useEffect(() => { setCustomMax(searchParamMax); }, [searchParamMax]);
 
   useEffect(() => {
     setSelectedType(searchParamType);
@@ -167,6 +226,10 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
 
   // Update query params helper
   const updateFilter = (updates: Record<string, string | null>) => {
+    if (showMobileFilters) {
+      if (Object.prototype.hasOwnProperty.call(updates, 'category')) setDraftCategorySlug(updates.category || '');
+      return;
+    }
     const next = new URLSearchParams(searchParams);
     for (const [key, val] of Object.entries(updates)) {
       if (val === null || val === '' || val === 'all') {
@@ -179,6 +242,12 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   };
 
   const handleClearAll = () => {
+    if (showMobileFilters) {
+      setDraftCategorySlug('');
+      setPricePreset('all'); setCustomMin(''); setCustomMax('');
+      setSelectedType(''); setSelectedOccasion(''); setSelectedMetal(''); setSelectedPlating(''); setSelectedStone(''); setInStockOnly(false);
+      return;
+    }
     setSearchQuery('');
     setPricePreset('all');
     setCustomMin('');
@@ -525,7 +594,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
         {/* 2-Column Desktop Grid: Filters Sidebar (3 cols) + Products (9 cols) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-8 items-start">
           {/* Desktop Filter Sidebar */}
-          {showMobileFilters && <button type="button" aria-label="Close filters" className="fixed inset-0 z-30 bg-black/35 lg:hidden" onClick={() => setShowMobileFilters(false)} />}
+          {showMobileFilters && <button type="button" aria-label="Close filters" className="fixed inset-0 z-30 bg-black/35 lg:hidden" onClick={closeMobileFilters} />}
           <aside className={`space-y-6 ${showMobileFilters ? 'fixed inset-x-0 bottom-[64px] z-40 max-h-[72dvh] overflow-y-auto rounded-t-2xl bg-white px-4 pt-4 pb-5 shadow-2xl block lg:static lg:col-span-3 lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none' : 'hidden lg:col-span-3 lg:block'}`}>
             <div className="bg-white p-5 border border-[var(--border)] rounded-xs space-y-6">
               <div className="sticky top-0 z-10 flex items-center justify-between pb-3 border-b border-[var(--border)] bg-white lg:static lg:bg-transparent">
@@ -542,7 +611,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
                     Reset
                   </button>
                   )}
-                  <button type="button" aria-label="Close filters" onClick={() => setShowMobileFilters(false)} className="lg:hidden rounded-full p-1 text-[color:var(--body)] hover:bg-[var(--pill)]"><X size={18} /></button>
+                  <button type="button" aria-label={hasMobileFilterChanges ? 'Apply filters' : 'Close filters'} onClick={hasMobileFilterChanges ? applyMobileFilters : closeMobileFilters} className={`lg:hidden rounded-full px-2.5 py-1.5 text-xs font-medium ${hasMobileFilterChanges ? 'bg-[var(--plum)] text-white' : 'rounded-full p-1 text-[color:var(--body)] hover:bg-[var(--pill)]'}`}>{hasMobileFilterChanges ? 'Apply' : <X size={18} />}</button>
                 </div>
               </div>
 
@@ -555,7 +624,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
                   <button
                     onClick={() => updateFilter({ category: null })}
                     className={`w-full text-left py-1 px-2 rounded-xs transition-colors flex items-center justify-between ${
-                      !selectedCategorySlug ? 'bg-[var(--plum)] text-[color:var(--white)] font-medium' : 'text-[color:var(--body)] hover:text-[color:var(--body)]'
+                      !(showMobileFilters ? draftCategorySlug : selectedCategorySlug) ? 'bg-[var(--plum)] text-[color:var(--white)] font-medium' : 'text-[color:var(--body)] hover:text-[color:var(--body)]'
                     }`}
                   >
                     <span>All Categories</span>
@@ -563,7 +632,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
                   </button>
                   {categories.map((cat) => {
                     const count = allProducts.filter((p) => p.categoryId === cat.id || p.categoryId === cat.slug).length;
-                    const active = selectedCategorySlug === cat.slug || selectedCategorySlug === cat.id;
+                    const active = (showMobileFilters ? draftCategorySlug : selectedCategorySlug) === cat.slug || (showMobileFilters ? draftCategorySlug : selectedCategorySlug) === cat.id;
                     return (
                       <button
                         key={cat.id}
@@ -756,7 +825,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
         )}
         {/* Mobile sticky Filters / Sort controls */}
         <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 border-t border-[var(--border)] bg-white/95 shadow-[0_-4px_18px_rgba(43,26,51,0.08)] backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-          <button type="button" onClick={() => { setShowMobileFilters(true); setShowMobileSort(false); }} className="flex min-h-14 items-center justify-center gap-2 border-r border-[var(--border)] text-sm font-medium text-[color:var(--heading)] active:bg-[var(--pill)]">
+          <button type="button" onClick={openMobileFilters} className="flex min-h-14 items-center justify-center gap-2 border-r border-[var(--border)] text-sm font-medium text-[color:var(--heading)] active:bg-[var(--pill)]">
             Filters
           </button>
           <button type="button" onClick={() => { setShowMobileSort(true); setShowMobileFilters(false); }} className="flex min-h-14 items-center justify-center gap-2 text-sm font-medium text-[color:var(--heading)] active:bg-[var(--pill)]">
