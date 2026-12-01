@@ -35,9 +35,6 @@ import {
    Easy to update or replace with new assets in public/images/
    ========================================================================== */
 export const HOMEPAGE_IMAGES = {
-  heroSlide1: '/images/optimized/hero-model-1.webp',
-  heroSlide2: '/images/optimized/hero-model-2.webp',
-  heroSlide3: '/images/optimized/hero-model-3.webp',
   ourStory: '/images/optimized/our-story.webp',
   editorialBanner: '/images/optimized/editorial-banner.webp',
 };
@@ -61,13 +58,6 @@ export function getProductImage(product?: Partial<Product> | null): string {
 
   console.warn(`[getProductImage] Product ${product.id || 'unknown'} has no valid image, using placeholder.`);
   return fallback;
-}
-
-function CampaignDestinationLink({ to, className, ariaLabel, children }: { to: string; className?: string; ariaLabel?: string; children: React.ReactNode }) {
-  if (/^https:\/\//i.test(to)) {
-    return <a href={to} className={className} aria-label={ariaLabel}>{children}</a>;
-  }
-  return <Link to={to} className={className} aria-label={ariaLabel}>{children}</Link>;
 }
 
 function CampaignCountdownStrip({ campaign }: { campaign: FestivalCampaign }) {
@@ -267,6 +257,8 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
   }, []);
 
   const [managedHeroSlides, setManagedHeroSlides] = useState<Array<{id:string; tagline:string; title:string; subtitle:string; ctaText:string; ctaLink:string; imageUrl:string}>>([]);
+  const [heroBannersLoaded, setHeroBannersLoaded] = useState(false);
+  const [heroBannersCollection, setHeroBannersCollection] = useState<ProductCollection | undefined>(undefined);
   const [editorial, setEditorial] = useState<EditorialContent>({ eyebrow: 'EDITORIAL COLLECTION', title: 'The Art of Everyday Elegance', description: 'A curated collection that blends classic beauty with modern sensibilities.', ctaText: 'Explore the Collection', ctaLink: '/shop', imageUrl: HOMEPAGE_IMAGES.editorialBanner, active: true });
   const [homepageContent, setHomepageContent] = useState<HomepageContent>(DEFAULT_HOMEPAGE_CONTENT);
 
@@ -290,85 +282,22 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
   // Wishlist State (Local interactive set)
   const [wishlist, setWishlist] = useState<Set<string>>(new Set());
 
-  // Hero Slides Definition (published MariaDB content takes precedence over safe defaults)
-  const defaultHeroSlides = [
-    {
-      id: 0,
-      eyebrow: 'ELEGANCE IN EVERY DETAIL',
-      heading: 'Modern Jewellery for Everyday You',
-      paragraph: 'Thoughtfully designed artificial jewellery that brings timeless elegance to your everyday moments.',
-      image: HOMEPAGE_IMAGES.heroSlide1,
-      shopLink: '/shop',
-      categoriesLink: '#categories',
-      ctaText: 'Shop the Collection'
-    },
-    {
-      id: 1,
-      eyebrow: 'THE HERITAGE CHAPTER',
-      heading: 'Classical Kundan & Polki Motifs',
-      paragraph: 'Opulent festive adornments crafted with lightweight modern comfort for wedding celebrations and milestones.',
-      image: HOMEPAGE_IMAGES.heroSlide2,
-      shopLink: '/shop?category=necklaces',
-      categoriesLink: '#categories',
-      ctaText: 'Explore Collection'
-    },
-    {
-      id: 2,
-      eyebrow: 'CONTEMPORARY DEMI-FINE',
-      heading: 'Subtle Radiance for Every Occasion',
-      paragraph: 'Layered gold chains, floral studs, and delicate cuffs tailored for seamless daily refinement.',
-      image: HOMEPAGE_IMAGES.heroSlide3,
-      shopLink: '/shop?category=earrings',
-      categoriesLink: '#categories',
-      ctaText: 'Discover Jewellery'
-    }
-  ];
-
-  const baseHeroSlides = managedHeroSlides.length > 0 ? managedHeroSlides.map((banner, index) => ({
-    id: banner.id || index,
-    eyebrow: banner.tagline,
-    heading: banner.title,
-    paragraph: banner.subtitle,
-    image: banner.imageUrl,
-    shopLink: banner.ctaLink,
-    categoriesLink: '#categories',
-    ctaText: banner.ctaText
-  })) : defaultHeroSlides;
-  // Campaigns with a storewide offer are automatically featured first.
-  // Admins can also force a campaign to the first slide or keep it in normal rotation.
+  // Campaign ordering remains available for the separate countdown strip only.
   const orderedCampaigns = [...festivalCampaigns].sort((a, b) => {
     const rank = (campaign: FestivalCampaign) => campaign.heroPlacement === "first" ? 0
       : campaign.heroPlacement === "normal" ? 2
       : campaign.storewideDiscountPercent > 0 ? 0 : 1;
     return rank(a) - rank(b) || (a.sortOrder - b.sortOrder);
   });
-  const campaignSlides = orderedCampaigns.map(campaign => ({
-    id: `campaign-${campaign.id}`,
-    eyebrow: campaign.eyebrow || campaign.offerLabel || campaign.festival,
-    heading: campaign.title,
-    paragraph: campaign.subtitle,
-    image: campaign.imageUrl,
-    shopLink: campaign.ctaLink,
-    categoriesLink: '#categories',
-    ctaText: campaign.ctaText,
-    campaign
+
+  // The homepage hero is sourced exclusively from the two published Admin Panel banners.
+  const heroSlides = managedHeroSlides.slice(0, 2).map((banner, index) => ({
+    id: banner.id || index,
+    heading: banner.title,
+    image: banner.imageUrl
   }));
-  const firstCampaignIndex = campaignSlides.findIndex(slide =>
-    slide.campaign.heroPlacement === "first" ||
-    (slide.campaign.heroPlacement !== "normal" && slide.campaign.storewideDiscountPercent > 0)
-  );
-  const heroSlides = [
-    ...baseHeroSlides.map(slide => ({ ...slide, campaign: undefined as FestivalCampaign | undefined })),
-    ...campaignSlides
-  ];
-  if (firstCampaignIndex >= 0) {
-    const [featuredCampaign] = heroSlides.splice(baseHeroSlides.length + firstCampaignIndex, 1);
-    heroSlides.unshift(featuredCampaign);
-  }
   const slideCount = heroSlides.length;
-  const activeSlideDuration = heroSlides[activeSlide]?.campaign
-    ? Math.max(5, Math.min(20, Number(heroSlides[activeSlide].campaign?.heroDurationSeconds) || 9)) * 1000
-    : 5000;
+  const activeSlideDuration = 5000;
 
   useEffect(() => {
     setActiveSlide(current => Math.min(current, Math.max(slideCount - 1, 0)));
@@ -395,9 +324,26 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
   useEffect(() => {
     let cancelled = false;
     setManagedHeroSlides([]);
+    setHeroBannersLoaded(false);
     hostingerStorefrontService.getPublicBanners()
-      .then(result => { if (!cancelled && result.banners.length) { setManagedHeroSlides(result.banners); setActiveSlide(0); } else if (!cancelled) setManagedHeroSlides([]); })
-      .catch(error => console.warn('[HomePage] Published hero banners unavailable; using defaults.', error));
+      .then(result => {
+        if (cancelled) return;
+        const publishedBanners = (Array.isArray(result.banners) ? result.banners : [])
+          .filter(banner => typeof banner.imageUrl === "string" && banner.imageUrl.trim().length > 0)
+          .slice(0, 2);
+        setManagedHeroSlides(publishedBanners);
+        setHeroBannersCollection(selectedProductCollection);
+        setActiveSlide(0);
+        setHeroBannersLoaded(true);
+      })
+      .catch(error => {
+        if (!cancelled) {
+          setManagedHeroSlides([]);
+          setHeroBannersCollection(selectedProductCollection);
+          setHeroBannersLoaded(true);
+        }
+        console.warn('[HomePage] Published Admin Panel hero banners unavailable; no hero images will be shown.', error);
+      });
     return () => { cancelled = true; };
   }, [selectedProductCollection]);
 
@@ -537,8 +483,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   const reviewCounts: number[] = [12, 8, 10, 15, 9, 14, 11, 7];
 
-  const currentHero = heroSlides[activeSlide] || heroSlides[0];
-
   return (
     <div className="sarine-home w-full bg-[#FBF8F5] text-[#302438] font-sans selection:bg-[var(--pill)] selection:text-[#302438]" style={{ display: "flex", flexDirection: "column" }}>
       <nav aria-label="Shop by jewellery range" style={{ order: sectionOrder("hero") - 1 }} className="w-full border-b border-[#E7DCEB] bg-white">
@@ -550,13 +494,11 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
       </nav>
 
       {/* =========================================================================
-          3. HERO SLIDER
-          Fixed responsive height: h-[420px] md:h-[520px] lg:h-[600px]
-          Stacked absolute slides with opacity transitions
-          Every image: object-cover object-[70%_center] on #F0E6F4
-          Text in centered container (max-w-[1280px]) directly over the hero image
-          Slide indicators bottom-left, arrow buttons bottom-right inside container
+          3. HERO SLIDER — published Admin Panel banners only (maximum two).
+          The section is not mounted until the published banner request completes,
+          so no legacy or hardcoded image can flash during initial page load.
           ========================================================================= */}
+      {heroBannersLoaded && heroBannersCollection === selectedProductCollection && heroSlides.length > 0 && (
       <section
         style={{ order: sectionOrder("hero"), display: sectionVisible("hero") ? undefined : "none" }}
         onTouchStart={event => { heroTouchStartX.current = event.touches[0]?.clientX ?? null; }}
@@ -570,7 +512,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
         }}
         className="sarine-home-hero relative w-full h-[420px] md:h-[520px] lg:h-[600px] overflow-hidden bg-[var(--tint)] border-b border-[var(--border)] touch-pan-y"
       >
-        {/* Stacked background slide images */}
+        {/* Only the published Admin Panel banner records are rendered here. */}
         {heroSlides.map((slide, idx) => (
           <div
             key={slide.id}
@@ -578,33 +520,18 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
               activeSlide === idx ? 'opacity-100 z-0' : 'opacity-0 z-0 pointer-events-none'
             }`}
           >
-            {slide.campaign?.artworkOnly ? (
-              <CampaignDestinationLink to={slide.shopLink} ariaLabel={`${slide.campaign.title} — ${slide.campaign.ctaText || "Shop now"}`} className="absolute inset-0 block">
-                <img
-                  src={slide.image}
-                  alt={`${slide.campaign.festival}: ${slide.campaign.title}`}
-                  loading={activeSlide === idx ? "eager" : "lazy"}
-                  fetchPriority={activeSlide === idx ? "high" : "low"}
-                  decoding="async"
-                  className="sarine-home-hero-image absolute inset-0 w-full h-full object-cover object-center shadow-none"
-                />
-              </CampaignDestinationLink>
-            ) : (
-              <img
-                src={slide.image}
-                alt={slide.heading}
-                loading={activeSlide === idx ? "eager" : "lazy"}
-                fetchPriority={activeSlide === idx ? "high" : "low"}
-                decoding="async"
-                className="sarine-home-hero-image absolute inset-0 w-full h-full object-cover object-center shadow-none"
-              />
-            )}
+            <img
+              src={slide.image}
+              alt={slide.heading || "SARINE homepage banner"}
+              loading={activeSlide === idx ? "eager" : "lazy"}
+              fetchPriority={activeSlide === idx ? "high" : "low"}
+              decoding="async"
+              className="sarine-home-hero-image absolute inset-0 w-full h-full object-cover object-center shadow-none"
+            />
           </div>
         ))}
-
-
-        {/* Hero text overlays, offer badge, and pause control removed; preserve image-only slides. */}
       </section>
+      )}
 
       {/* Compact campaign countdown: a small centred pill immediately below the hero. */}
       {(() => {
