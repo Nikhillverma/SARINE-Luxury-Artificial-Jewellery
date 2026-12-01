@@ -1,7 +1,7 @@
 /**
  * ProductCard component for SARINE.
  * Luxury art-directed jewellery card following zero-pill discipline,
- * 3:4 editorial portrait presentation, interactive wishlist toggle,
+ * edge-to-edge square product imagery, quick add, interactive wishlist toggle,
  * and elegant typography.
  */
 
@@ -28,6 +28,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { storewideDiscountPercent, addItem } = useCart();
   const [variantPickerOpen, setVariantPickerOpen] = React.useState(false);
+  const variantPickerId = React.useId();
   const wishlisted = isInWishlist(product.id);
   const discountPercent = getDiscountPercent(product);
   const campaignDiscount = Math.max(0, Math.min(75, storewideDiscountPercent));
@@ -166,6 +167,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
           disabled={!canQuickAdd}
           aria-label={availableVariants.length > 1 ? `Choose an option for ${product.name}` : `Add ${product.name} to bag`}
           aria-expanded={availableVariants.length > 1 ? variantPickerOpen : undefined}
+          aria-controls={availableVariants.length > 1 ? variantPickerId : undefined}
           className="absolute right-2 bottom-2 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--white)] !text-[color:var(--plum)] shadow-md transition-all duration-200 hover:bg-[var(--plum)] hover:!text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
         >
           <Plus size={20} strokeWidth={1.8} aria-hidden="true" />
@@ -173,7 +175,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
 
         {/* Variant chooser appears only when a product has multiple available options. */}
         {variantPickerOpen && availableVariants.length > 1 && (
-          <div className="absolute bottom-14 right-2 z-30 w-40 max-w-[calc(100%-1rem)] overflow-hidden rounded-sm border border-[var(--border)] bg-[var(--white)] shadow-xl">
+          <div id={variantPickerId}
+          className="absolute bottom-14 right-2 z-30 w-36 max-w-full overflow-hidden rounded-sm border border-[var(--border)] bg-[var(--white)] shadow-xl">
             <p className="border-b border-[var(--border)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] !text-[color:var(--body)]">
               Choose option
             </p>
