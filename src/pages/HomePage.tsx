@@ -282,15 +282,19 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
   // Wishlist State (Local interactive set)
   const [wishlist, setWishlist] = useState<Set<string>>(new Set());
 
+  // Campaign ordering remains available for the separate countdown strip only.
+  const orderedCampaigns = [...festivalCampaigns].sort((a, b) => {
+    const rank = (campaign: FestivalCampaign) => campaign.heroPlacement === "first" ? 0
+      : campaign.heroPlacement === "normal" ? 2
+      : campaign.storewideDiscountPercent > 0 ? 0 : 1;
+    return rank(a) - rank(b) || (a.sortOrder - b.sortOrder);
+  });
+
   // The homepage hero is sourced exclusively from the two published Admin Panel banners.
   const heroSlides = managedHeroSlides.slice(0, 2).map((banner, index) => ({
     id: banner.id || index,
-    eyebrow: banner.tagline,
     heading: banner.title,
-    paragraph: banner.subtitle,
-    image: banner.imageUrl,
-    shopLink: banner.ctaLink,
-    ctaText: banner.ctaText
+    image: banner.imageUrl
   }));
   const slideCount = heroSlides.length;
   const activeSlideDuration = 5000;
