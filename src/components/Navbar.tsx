@@ -79,6 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [managedAnnouncement, setManagedAnnouncement] = useState('');
   const [managedTrustMessages, setManagedTrustMessages] = useState<string[]>([]);
   const [headerTagline, setHeaderTagline] = useState(DEFAULT_SITE_CHROME.header.tagline);
+  const [isHeaderHidden, setIsHeaderHidden] = useState(false);
 
   // Mobile Accordion state
   const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({
@@ -123,6 +124,36 @@ export const Navbar: React.FC<NavbarProps> = ({
     }, 5000);
     return () => clearInterval(timer);
   }, [managedAnnouncement]);
+
+  // Hide the sticky brand/navigation header on downward scroll and reveal it on upward scroll.
+  // The announcement ticker remains in normal document flow above the sticky header.
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let ticking = false;
+
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        const scrollDelta = currentScrollY - lastScrollY;
+
+        if (isMobileMenuOpen || currentScrollY <= 80) {
+          setIsHeaderHidden(false);
+        } else if (scrollDelta > 6) {
+          setIsHeaderHidden(true);
+        } else if (scrollDelta < -6) {
+          setIsHeaderHidden(false);
+        }
+
+        lastScrollY = currentScrollY;
+        ticking = false;
+      });
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isMobileMenuOpen]);
 
   // Lock body scroll when mobile menu is open
   useEffect(() => {
@@ -213,10 +244,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header
-        className="sarine-global-header sticky top-0 z-40 bg-[var(--white)] border-b border-[var(--white)] shadow-xs"
-        onMouseLeave={handleMouseLeave}
-      >
         {/* TIER 1: Continuous, admin-managed announcement ticker */}
         <div className="sarine-global-announcement bg-[var(--plum)] text-white text-[11px] sm:text-xs font-sans tracking-wide overflow-hidden">
           <div className="site-container flex items-center min-h-[36px] sm:min-h-[40px] gap-4">
@@ -251,6 +278,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
+      <header
+        className={`sarine-global-header sticky top-0 z-40 bg-[var(--white)] border-b border-[var(--white)] shadow-xs transition-transform duration-300 ease-in-out will-change-transform ${isHeaderHidden ? '-translate-y-full' : 'translate-y-0'}`}
+        onMouseLeave={handleMouseLeave}
+      >
         {/* TIER 2: MAIN BRAND HEADER (Warm Pale Ivory/Lavender #FAF5FC) */}
         <div className="bg-[var(--white)]">
           <div className="site-container py-3 sm:py-4 flex items-center justify-between gap-4">
