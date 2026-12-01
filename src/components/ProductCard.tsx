@@ -1,7 +1,7 @@
 /**
  * ProductCard component for SARINE.
  * Luxury art-directed jewellery card following zero-pill discipline,
- * 3:4 editorial portrait presentation, interactive wishlist toggle,
+ * edge-to-edge square product imagery, quick add, interactive wishlist toggle,
  * and elegant typography.
  */
 
@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { Product, isInStock, JEWELLERY_TYPE_LABELS, getDiscountPercent } from '../types/product';
 import { formatInr } from '../utils/currency';
 import { useWishlist } from '../context/WishlistContext';
-import { Gem, Heart, Star } from 'lucide-react';
+import { Gem, Heart, Star, Plus } from 'lucide-react';
 import { hostingerStorefrontService } from '../services/hostinger/hostingerStorefrontService';
 import { useCart } from '../context/CartContext';
 import { getProductDetailHref } from '../utils/productLinks';
@@ -21,9 +21,14 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishlist = false }) => {
-  const inStock = isInStock(product);
+  const hasVariants = Boolean(product.variants?.length);
+  const availableVariants = (product.variants || []).filter(variant => variant.status === 'active' && variant.stock > 0);
+  const inStock = hasVariants ? availableVariants.length > 0 : isInStock(product);
+  const canQuickAdd = product.status === 'active' && (hasVariants ? availableVariants.length > 0 : product.stock > 0);
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const { storewideDiscountPercent } = useCart();
+  const { storewideDiscountPercent, addItem } = useCart();
+  const [variantPickerOpen, setVariantPickerOpen] = React.useState(false);
+  const variantPickerId = React.useId();
   const wishlisted = isInWishlist(product.id);
   const discountPercent = getDiscountPercent(product);
   const campaignDiscount = Math.max(0, Math.min(75, storewideDiscountPercent));
@@ -54,10 +59,28 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
     toggleWishlist(product);
   };
 
+  const handleQuickAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!canQuickAdd) return;
+
+    if (availableVariants.length > 1) {
+      setVariantPickerOpen(open => !open);
+      return;
+    }
+
+    addItem(product, 1, availableVariants[0]);
+  };
+
+  const handleVariantSelect = (variant: NonNullable<Product['variants']>[number]) => {
+    addItem(product, 1, variant);
+    setVariantPickerOpen(false);
+  };
+
   return (
-    <article className="sarine-product-card group flex flex-col w-full bg-[var(--white)] p-2 sm:p-2.5 border border-[var(--border)] rounded-md transition-all duration-300 hover:border-[var(--border)] hover:shadow-xs relative" style={{ "--tw-shadow-color": "var(--border)" } as React.CSSProperties}>
-      {/* 3:4 Portrait Image Container */}
-      <div className="relative @container block w-full overflow-hidden bg-[var(--white)] aspect-[4/5] border border-[var(--border)] rounded-xs group-hover:border-[var(--gold)] transition-colors">
+    <article className="sarine-product-card group flex flex-col w-full bg-[var(--white)] p-0 border border-[var(--border)] rounded-md overflow-hidden transition-all duration-300 hover:border-[var(--border)] hover:shadow-xs relative" style={{ "--tw-shadow-color": "var(--border)" } as React.CSSProperties}>
+      {/* Edge-to-edge square product image */}
+      <div className="relative @container block w-full overflow-hidden bg-[var(--white)] aspect-square border-0 rounded-none transition-colors">
         <Link to={getProductDetailHref(product.slug, product.productCollection)} className="block w-full h-full">
           {primaryImage && !primaryImageFailed ? (
             <img
@@ -137,24 +160,62 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
             View Piece
           </span>
         </Link>
+        {/* Quick add to bag */}
+        <button
+          type="button"
+          onClick={handleQuickAddClick}
+          disabled={!canQuickAdd}
+          aria-label={availableVariants.length > 1 ? `Choose an option for ${product.name}` : `Add ${product.name} to bag`}
+          aria-expanded={availableVariants.length > 1 ? variantPickerOpen : undefined}
+          aria-controls={availableVariants.length > 1 ? variantPickerId : undefined}
+          className="absolute right-2 bottom-2 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--white)] !text-[color:var(--plum)] shadow-md transition-all duration-200 hover:bg-[var(--plum)] hover:!text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
+        >
+          <Plus size={20} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+
+        {/* Variant chooser appears only when a product has multiple available options. */}
+        {variantPickerOpen && availableVariants.length > 1 && (
+          <div id={variantPickerId}
+          className="absolute bottom-14 right-2 z-30 w-36 max-w-full overflow-hidden rounded-sm border border-[var(--border)] bg-[var(--white)] shadow-xl">
+            <p className="border-b border-[var(--border)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] !text-[color:var(--body)]">
+              Choose option
+            </p>
+            <div className="max-h-36 overflow-y-auto p-1">
+              {availableVariants.map(variant => (
+                <button
+                  key={variant.id}
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    handleVariantSelect(variant);
+                  }}
+                  className="block w-full rounded-xs px-2.5 py-2 text-left text-[11px] !text-[color:var(--heading)] transition-colors hover:bg-[var(--tint)] touch-manipulation"
+                >
+                  {variant.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Editorial Content */}
-      <div className="pt-3 pb-1 flex flex-col flex-grow">
+      <div className="flex flex-col flex-grow px-2.5 pt-2.5 pb-2.5">
         {/* Category / Type Label */}
-        <div className="flex items-center justify-between mb-1">
-          <span className="sarine-product-card__type text-[12px] uppercase tracking-[0.16em] !text-[color:var(--gold-text)] font-sans font-medium">
+        <div className="flex min-w-0 items-center justify-between gap-1.5 mb-1">
+          <span className="sarine-product-card__type min-w-0 truncate text-[10px] uppercase tracking-[0.13em] !text-[color:var(--gold-text)] font-sans font-medium">
             {JEWELLERY_TYPE_LABELS[product.jewelleryType] || product.jewelleryType}
           </span>
           {product.collectionSlugs.length > 0 && (
-            <span className="text-[11px] tracking-wider bg-[var(--pill)] !text-[color:var(--plum)] px-2 py-1 rounded-xs font-sans">
+            <span className="max-w-[48%] truncate text-[9px] tracking-wider bg-[var(--pill)] !text-[color:var(--plum)] px-1.5 py-1 rounded-xs font-sans">
               {product.collectionSlugs[0]}
             </span>
           )}
         </div>
 
         {/* Product Title */}
-        <h3 className="sarine-product-card__title min-h-[2.6em] font-serif text-[15px] sm:text-base !text-[color:var(--heading)] font-normal leading-snug line-clamp-2 group-hover:!text-[color:var(--plum)] transition-colors">
+        <h3 className="sarine-product-card__title min-h-[2.5em] font-serif text-[13px] sm:text-base !text-[color:var(--heading)] font-normal leading-snug line-clamp-2 group-hover:!text-[color:var(--plum)] transition-colors">
           <Link to={getProductDetailHref(product.slug, product.productCollection)}>
             {product.name}
           </Link>
@@ -172,7 +233,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
         )}
 
         {/* Price Row */}
-        <div className="sarine-product-card__price mt-1.5 flex items-baseline gap-2.5">
+        <div className="sarine-product-card__price mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {campaignDiscount > 0 ? (
             <>
               <span className="!text-[color:var(--plum)] font-semibold text-sm font-sans tracking-tight">{formatInr(campaignPrice)}</span>
