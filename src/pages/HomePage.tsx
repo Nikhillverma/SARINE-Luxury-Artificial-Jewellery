@@ -476,8 +476,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   const reviewCounts: number[] = [12, 8, 10, 15, 9, 14, 11, 7];
 
-  const currentHero = heroSlides[activeSlide] || heroSlides[0];
-
   return (
     <div className="sarine-home w-full bg-[#FBF8F5] text-[#302438] font-sans selection:bg-[var(--pill)] selection:text-[#302438]" style={{ display: "flex", flexDirection: "column" }}>
       <nav aria-label="Shop by jewellery range" style={{ order: sectionOrder("hero") - 1 }} className="w-full border-b border-[#E7DCEB] bg-white">
