@@ -258,6 +258,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   const [managedHeroSlides, setManagedHeroSlides] = useState<Array<{id:string; tagline:string; title:string; subtitle:string; ctaText:string; ctaLink:string; imageUrl:string}>>([]);
   const [heroBannersLoaded, setHeroBannersLoaded] = useState(false);
+  const [heroBannersCollection, setHeroBannersCollection] = useState<ProductCollection | undefined>(undefined);
   const [editorial, setEditorial] = useState<EditorialContent>({ eyebrow: 'EDITORIAL COLLECTION', title: 'The Art of Everyday Elegance', description: 'A curated collection that blends classic beauty with modern sensibilities.', ctaText: 'Explore the Collection', ctaLink: '/shop', imageUrl: HOMEPAGE_IMAGES.editorialBanner, active: true });
   const [homepageContent, setHomepageContent] = useState<HomepageContent>(DEFAULT_HOMEPAGE_CONTENT);
 
@@ -327,12 +328,14 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
           .filter(banner => typeof banner.imageUrl === "string" && banner.imageUrl.trim().length > 0)
           .slice(0, 2);
         setManagedHeroSlides(publishedBanners);
+        setHeroBannersCollection(selectedProductCollection);
         setActiveSlide(0);
         setHeroBannersLoaded(true);
       })
       .catch(error => {
         if (!cancelled) {
           setManagedHeroSlides([]);
+          setHeroBannersCollection(selectedProductCollection);
           setHeroBannersLoaded(true);
         }
         console.warn('[HomePage] Published Admin Panel hero banners unavailable; no hero images will be shown.', error);
@@ -491,7 +494,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
           The section is not mounted until the published banner request completes,
           so no legacy or hardcoded image can flash during initial page load.
           ========================================================================= */}
-      {heroBannersLoaded && heroSlides.length > 0 && (
+      {heroBannersLoaded && heroBannersCollection === selectedProductCollection && heroSlides.length > 0 && (
       <section
         style={{ order: sectionOrder("hero"), display: sectionVisible("hero") ? undefined : "none" }}
         onTouchStart={event => { heroTouchStartX.current = event.touches[0]?.clientX ?? null; }}
