@@ -1653,3 +1653,44 @@ body.sarine-global-theme #main-content a[role="button"] { font-size: var(--sarin
     transition: none;
   }
 }
+
+
+/* SARINE mobile bottom navigation: clean white and soft-gold treatment. */
+@media (max-width: 767.98px) {
+  .sarine-mobile-bottom-nav {
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    background: #FFFFFF;
+    border-top: 1px solid #EAEAEA;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, .035);
+    color: #555555;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .sarine-mobile-bottom-nav__item {
+    min-height: 64px;
+    color: #555555;
+  }
+
+  .sarine-mobile-bottom-nav__item svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+  }
+
+  .sarine-mobile-bottom-nav__item.is-active,
+  .sarine-mobile-bottom-nav__item.is-active svg {
+    color: #C9A227;
+  }
+
+  .sarine-mobile-bottom-nav__item.is-active svg {
+    stroke-width: 1.8;
+    transform: none;
+  }
+
+  .sarine-mobile-bottom-nav__badge {
+    border: 1px solid #FFFFFF;
+    background: #C9A227;
+    color: #FFFFFF;
+  }
+}
