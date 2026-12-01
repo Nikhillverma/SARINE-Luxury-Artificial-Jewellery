@@ -12,7 +12,7 @@ import { Product, isInStock, JewelleryType, JEWELLERY_TYPE_LABELS } from '../typ
 import { Category } from '../types/category';
 import { getPublishedCategoryMiniBanners, type CategoryMiniBannerMap } from '../services/hostinger/hostingerCategoryMiniBannerService';
 import { ProductCard } from '../components/ProductCard';
-import { Search, SlidersHorizontal, RotateCcw, X, Sparkles, Check, ChevronDown } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Sparkles, Check } from 'lucide-react';
 
 interface CollectionPageProps {
   includeAll: boolean;
