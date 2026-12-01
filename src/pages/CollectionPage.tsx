@@ -327,7 +327,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
               )}
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[40px] text-[color:var(--heading)] font-normal leading-tight">
+            <h1 className="font-serif text-2xl sm:text-4xl lg:text-[40px] text-[color:var(--heading)] font-normal leading-tight">
               {currentCategory ? currentCategory.name : 'Handcrafted Jewellery Collections'}
             </h1>
 
@@ -422,7 +422,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
 
         {/* Active Filter Chips */}
         {activeFiltersCount > 0 && (
-          <div className="flex flex-wrap items-center gap-2 mb-6 p-3 bg-white border border-[var(--border)] rounded-xs text-xs font-sans">
+          <div className="flex flex-wrap items-center gap-2 mb-3 sm:mb-6 p-2 sm:p-3 bg-white border border-[var(--border)] rounded-xs text-xs font-sans">
             <span className="text-[color:var(--body)] font-medium mr-1">Active Filters:</span>
 
             {selectedCategorySlug && (
@@ -683,7 +683,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
           {/* Product Grid Area (9 cols) */}
           <main className="lg:col-span-9">
             {loading ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 lg:gap-6">
                 {[...Array(6)].map((_, i) => (
                   <div key={i} className="animate-pulse bg-white p-2.5 border border-[var(--border)] rounded-xs">
                     <div className="aspect-[3/4] bg-[var(--pill)] rounded-xs w-full"></div>
@@ -695,10 +695,10 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
             ) : sortedProducts.length > 0 ? (
               <div>
                 <div className="flex items-center justify-between mb-2 sm:mb-4 text-xs text-[color:var(--body)]">
-                  <span>Showing {sortedProducts.length} handcrafted pieces</span>
+                  <span className="hidden sm:inline">Showing {sortedProducts.length} handcrafted pieces</span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-6">
                   {sortedProducts.map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
@@ -747,7 +747,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-6">
               {recentlyViewed.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -757,11 +757,10 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
         {/* Mobile sticky Filters / Sort controls */}
         <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 border-t border-[var(--border)] bg-white/95 shadow-[0_-4px_18px_rgba(43,26,51,0.08)] backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <button type="button" onClick={() => { setShowMobileFilters(true); setShowMobileSort(false); }} className="flex min-h-14 items-center justify-center gap-2 border-r border-[var(--border)] text-sm font-medium text-[color:var(--heading)] active:bg-[var(--pill)]">
-            <SlidersHorizontal size={16} /> Filters
-            {activeFiltersCount > 0 && <span className="text-[11px] text-[color:var(--plum)]">({activeFiltersCount})</span>}
+            Filters
           </button>
           <button type="button" onClick={() => { setShowMobileSort(true); setShowMobileFilters(false); }} className="flex min-h-14 items-center justify-center gap-2 text-sm font-medium text-[color:var(--heading)] active:bg-[var(--pill)]">
-            <ChevronDown size={16} /> Sort
+            Sort
           </button>
         </div>
 
