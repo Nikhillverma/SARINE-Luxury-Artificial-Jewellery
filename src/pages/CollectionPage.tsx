@@ -38,6 +38,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
+  const [showMobileSort, setShowMobileSort] = useState<boolean>(false);
 
   // URL Query Parameters
   const selectedCategorySlug = searchParams.get('category') || '';
@@ -311,10 +312,10 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
   return (
     <div className="min-h-screen bg-[var(--white)] pb-20 text-[color:var(--body)] font-sans">
       {/* Category Hero / Header */}
-      <section className="bg-white border-b border-[var(--border)] py-8 sm:py-12">
+      <section className="bg-white border-b border-[var(--border)] py-4 sm:py-8 lg:py-12">
         <div className="site-container">
           <div className="max-w-3xl">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[color:var(--body)] mb-2">
+            <div className="hidden sm:flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[color:var(--body)] mb-2">
               <Link to="/" className="hover:text-[color:var(--plum)]">Home</Link>
               <span className="text-[color:var(--border)]">/</span>
               <span className={`font-medium ${currentCategory ? "text-[color:var(--body)]" : "text-[color:var(--heading)]"}`}>Catalogue</span>
@@ -330,13 +331,13 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
               {currentCategory ? currentCategory.name : 'Handcrafted Jewellery Collections'}
             </h1>
 
-            <p className="mt-2.5 text-xs sm:text-sm text-[color:var(--body)] leading-relaxed font-sans max-w-2xl">
+            <p className="hidden sm:block mt-2.5 text-xs sm:text-sm text-[color:var(--body)] leading-relaxed font-sans max-w-2xl">
               {currentCategory?.description ||
                 'Explore our full range of artisanal jewellery, designed for modern festivities and everyday elegance.'}
             </p>
           </div>
           {currentCategory && categoryMiniBanners[currentCategory.id]?.enabled && (
-            <div className="relative mt-6 aspect-[16/5] w-full overflow-hidden rounded-sm bg-[#F8F3F0]">
+            <div className="relative mt-3 sm:mt-6 aspect-[16/5] w-full overflow-hidden rounded-sm bg-[#F8F3F0]">
               <img
                 src={categoryMiniBanners[currentCategory.id].imageUrl}
                 alt=""
@@ -349,9 +350,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
       </section>
 
       {/* Main Discover Layout */}
-      <div className="site-container pt-8">
+      <div className="site-container pt-3 sm:pt-8 pb-24 md:pb-0">
         {/* Controls Bar: Search, Filter Toggle, Sort */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-white p-3.5 sm:p-4 border border-[var(--border)] rounded-xs shadow-2xs">
+        <div className="hidden md:flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-white p-3.5 sm:p-4 border border-[var(--border)] rounded-xs shadow-2xs">
           {/* Search within collection */}
           <div className="relative flex-1 max-w-md">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[color:var(--body)]" />
@@ -410,7 +411,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
                 }}
                 className="text-xs bg-[var(--white)] border border-[var(--border)] text-[color:var(--body)] py-2 px-3 rounded-xs focus:outline-none cursor-pointer"
               >
-                <option value="newest">Newest Additions</option>
+                <option value="newest">Sort</option>
                 <option value="price-asc">Price: Low to High</option>
                 <option value="price-desc">Price: High to Low</option>
                 <option value="bestseller">Popular Pieces</option>
@@ -522,23 +523,27 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
         )}
 
         {/* 2-Column Desktop Grid: Filters Sidebar (3 cols) + Products (9 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-8 items-start">
           {/* Desktop Filter Sidebar */}
-          <aside className={`lg:col-span-3 space-y-6 ${showMobileFilters ? 'block' : 'hidden lg:block'}`}>
+          {showMobileFilters && <button type="button" aria-label="Close filters" className="fixed inset-0 z-30 bg-black/35 lg:hidden" onClick={() => setShowMobileFilters(false)} />}
+          <aside className={`space-y-6 ${showMobileFilters ? 'fixed inset-x-0 bottom-[64px] z-40 max-h-[72dvh] overflow-y-auto rounded-t-2xl bg-white px-4 pt-4 pb-5 shadow-2xl block lg:static lg:col-span-3 lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none' : 'hidden lg:col-span-3 lg:block'}`}>
             <div className="bg-white p-5 border border-[var(--border)] rounded-xs space-y-6">
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+              <div className="sticky top-0 z-10 flex items-center justify-between pb-3 border-b border-[var(--border)] bg-white lg:static lg:bg-transparent">
                 <h3 className="font-serif text-base text-[color:var(--body)] font-normal flex items-center gap-2">
                   <SlidersHorizontal size={14} className="text-[color:var(--plum)]" />
-                  <span>Refine Catalogue</span>
+                  <span>Filters</span>
                 </h3>
-                {activeFiltersCount > 0 && (
+                <div className="flex items-center gap-3">
+                  {activeFiltersCount > 0 && (
                   <button
                     onClick={handleClearAll}
                     className="text-[11px] text-[color:var(--body)] hover:text-[#DC2626] cursor-pointer"
                   >
                     Reset
                   </button>
-                )}
+                  )}
+                  <button type="button" aria-label="Close filters" onClick={() => setShowMobileFilters(false)} className="lg:hidden rounded-full p-1 text-[color:var(--body)] hover:bg-[var(--pill)]"><X size={18} /></button>
+                </div>
               </div>
 
               {/* 1. Category Filter */}
@@ -689,11 +694,11 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
               </div>
             ) : sortedProducts.length > 0 ? (
               <div>
-                <div className="flex items-center justify-between mb-4 text-xs text-[color:var(--body)]">
+                <div className="flex items-center justify-between mb-2 sm:mb-4 text-xs text-[color:var(--body)]">
                   <span>Showing {sortedProducts.length} handcrafted pieces</span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6">
                   {sortedProducts.map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
@@ -730,8 +735,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
 
         {/* Recently Viewed Products Shelf */}
         {recentlyViewed.length > 0 && (
-          <section className="mt-16 sm:mt-24 pt-10 border-t border-[var(--border)]">
-            <div className="flex items-center justify-between mb-6">
+          <section className="mt-8 sm:mt-24 pt-4 sm:pt-10 border-t border-[var(--border)]">
+            <div className="flex items-center justify-between mb-3 sm:mb-6">
               <div>
                 <span className="text-[10px] uppercase tracking-[0.25em] text-[color:var(--body)] font-medium block">
                   YOUR RECENT EXPLORATIONS
@@ -742,12 +747,45 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ includeAll }) =>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-6">
               {recentlyViewed.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
           </section>
+        )}
+        {/* Mobile sticky Filters / Sort controls */}
+        <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 border-t border-[var(--border)] bg-white/95 shadow-[0_-4px_18px_rgba(43,26,51,0.08)] backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <button type="button" onClick={() => { setShowMobileFilters(true); setShowMobileSort(false); }} className="flex min-h-14 items-center justify-center gap-2 border-r border-[var(--border)] text-sm font-medium text-[color:var(--heading)] active:bg-[var(--pill)]">
+            <SlidersHorizontal size={16} /> Filters
+            {activeFiltersCount > 0 && <span className="text-[11px] text-[color:var(--plum)]">({activeFiltersCount})</span>}
+          </button>
+          <button type="button" onClick={() => { setShowMobileSort(true); setShowMobileFilters(false); }} className="flex min-h-14 items-center justify-center gap-2 text-sm font-medium text-[color:var(--heading)] active:bg-[var(--pill)]">
+            <ChevronDown size={16} /> Sort
+          </button>
+        </div>
+
+        {showMobileSort && (
+          <>
+            <button type="button" aria-label="Close sort options" className="fixed inset-0 z-[60] bg-black/35 md:hidden" onClick={() => setShowMobileSort(false)} />
+            <section className="fixed inset-x-0 bottom-0 z-[70] rounded-t-2xl border-t border-[var(--border)] bg-white px-4 pb-6 pt-4 shadow-2xl md:hidden" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1.5rem)' }}>
+              <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-3">
+                <h2 className="font-serif text-lg text-[color:var(--heading)]">Sort</h2>
+                <button type="button" aria-label="Close sort options" onClick={() => setShowMobileSort(false)} className="rounded-full p-1 text-[color:var(--body)] hover:bg-[var(--pill)]"><X size={18} /></button>
+              </div>
+              {[
+                { value: 'newest', label: 'Sort' },
+                { value: 'price-asc', label: 'Price: Low to High' },
+                { value: 'price-desc', label: 'Price: High to Low' },
+                { value: 'bestseller', label: 'Popular Pieces' }
+              ].map((option) => (
+                <button key={option.value} type="button" onClick={() => { setSortBy(option.value); updateFilter({ sort: option.value }); setShowMobileSort(false); }} className="flex min-h-12 w-full items-center justify-between border-b border-[var(--border)] py-2 text-left text-sm text-[color:var(--body)]">
+                  <span>{option.label}</span>
+                  {sortBy === option.value && <Check size={17} className="text-[color:var(--plum)]" />}
+                </button>
+              ))}
+            </section>
+          </>
         )}
       </div>
     </div>
