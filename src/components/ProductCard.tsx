@@ -163,7 +163,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
       </div>
 
       {/* Editorial Content */}
-      <div className="relative flex flex-col flex-grow px-2.5 pt-2.5 pb-2.5">
+      <div className="relative flex flex-row items-center gap-2 flex-grow px-2.5 pt-2.5 pb-2.5">
+        <div className="flex min-w-0 flex-1 flex-col">
         {/* Category / Type Label */}
         <div className="flex min-w-0 items-center justify-between gap-1.5 mb-1">
           <span className="sarine-product-card__type min-w-0 truncate text-[10px] uppercase tracking-[0.13em] !text-[color:var(--gold-text)] font-sans font-medium">
@@ -209,8 +210,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
           )}
         </div>
 
-        {/* Quick add sits below the image, aligned to the bottom-right of product details. */}
-        <div className="relative mt-2 flex justify-end">
+        </div>
+
+        {/* Compact quick add stays beside product details, not on a separate row. */}
+        <div className="relative flex shrink-0 items-center justify-center">
           {variantPickerOpen && availableVariants.length > 1 && (
             <div id={variantPickerId}
               className="absolute bottom-10 right-0 z-30 w-36 max-w-full overflow-hidden rounded-sm border border-[var(--border)] bg-[var(--white)] shadow-xl">
@@ -242,7 +245,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
             aria-label={availableVariants.length > 1 ? `Choose an option for ${product.name}` : `Add ${product.name} to bag`}
             aria-expanded={availableVariants.length > 1 ? variantPickerOpen : undefined}
             aria-controls={availableVariants.length > 1 ? variantPickerId : undefined}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--gold)] bg-[var(--gold)] !text-white shadow-sm transition-all duration-200 hover:brightness-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--white)] !text-[color:var(--plum)] shadow-sm transition-all duration-200 hover:border-[var(--gold)] hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
           >
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
           </button>
