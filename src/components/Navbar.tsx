@@ -80,6 +80,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [managedTrustMessages, setManagedTrustMessages] = useState<string[]>([]);
   const [headerTagline, setHeaderTagline] = useState(DEFAULT_SITE_CHROME.header.tagline);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const [isHeaderFixed, setIsHeaderFixed] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const headerPlaceholderRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
 
   // Mobile Accordion state
   const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({
@@ -125,58 +129,83 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => clearInterval(timer);
   }, [managedAnnouncement]);
 
-  // Direction-aware sticky header behaviour.
-  // Accumulate movement across scroll events: mobile browsers often emit many
-  // small deltas, so comparing each event with a fixed threshold is unreliable.
-  // The announcement ticker is a separate, non-sticky element above this header.
+  // The announcement bar scrolls away normally. Once the main header reaches
+  // the top edge, pin only that header to the viewport. Direction changes then
+  // slide it out/in without changing the document's layout.
   useEffect(() => {
     const getScrollTop = () => Math.max(
       0,
       document.scrollingElement?.scrollTop ?? window.pageYOffset ?? window.scrollY
     );
 
+    const measureHeader = () => {
+      const height = headerRef.current?.getBoundingClientRect().height ?? 0;
+      if (height > 0) setHeaderHeight(height);
+    };
+
     let lastScrollY = getScrollTop();
     let accumulatedDelta = 0;
     let direction = 0;
     let frameRequested = false;
 
+    const processScroll = () => {
+      const currentScrollY = getScrollTop();
+      const delta = currentScrollY - lastScrollY;
+      lastScrollY = currentScrollY;
+
+      const placeholderTop = headerPlaceholderRef.current?.getBoundingClientRect().top ?? 0;
+      const shouldFixHeader = placeholderTop <= 0;
+
+      if (shouldFixHeader) {
+        measureHeader();
+        setIsHeaderFixed(true);
+      } else {
+        setIsHeaderFixed(false);
+        setIsHeaderHidden(false);
+        accumulatedDelta = 0;
+        direction = 0;
+      }
+
+      if (isMobileMenuOpen || !shouldFixHeader || currentScrollY <= 0) {
+        accumulatedDelta = 0;
+        direction = 0;
+        setIsHeaderHidden(false);
+      } else if (delta !== 0) {
+        const nextDirection = delta > 0 ? 1 : -1;
+        if (nextDirection !== direction) {
+          direction = nextDirection;
+          accumulatedDelta = delta;
+        } else {
+          accumulatedDelta += delta;
+        }
+
+        if (accumulatedDelta >= 8) {
+          setIsHeaderHidden(true);
+          accumulatedDelta = 0;
+        } else if (accumulatedDelta <= -8) {
+          setIsHeaderHidden(false);
+          accumulatedDelta = 0;
+        }
+      }
+    };
+
     const handleScroll = () => {
       if (frameRequested) return;
       frameRequested = true;
-
       window.requestAnimationFrame(() => {
-        const currentScrollY = getScrollTop();
-        const delta = currentScrollY - lastScrollY;
-        lastScrollY = currentScrollY;
-
-        if (isMobileMenuOpen || currentScrollY <= 80) {
-          accumulatedDelta = 0;
-          direction = 0;
-          setIsHeaderHidden(false);
-        } else if (delta !== 0) {
-          const nextDirection = delta > 0 ? 1 : -1;
-          if (nextDirection !== direction) {
-            direction = nextDirection;
-            accumulatedDelta = delta;
-          } else {
-            accumulatedDelta += delta;
-          }
-
-          if (accumulatedDelta >= 8) {
-            setIsHeaderHidden(true);
-            accumulatedDelta = 0;
-          } else if (accumulatedDelta <= -8) {
-            setIsHeaderHidden(false);
-            accumulatedDelta = 0;
-          }
-        }
-
+        processScroll();
         frameRequested = false;
       });
     };
 
+    measureHeader();
+    processScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('resize', measureHeader);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', measureHeader);
+    };
   }, [isMobileMenuOpen]);
 
   // Lock body scroll when mobile menu is open
@@ -302,16 +331,27 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-      <header
-        className="sarine-global-header sticky top-0 z-40 bg-[var(--white)] border-b border-[var(--white)] shadow-xs"
-        style={{
-          transform: isHeaderHidden ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
-          transition: 'transform 280ms ease-in-out',
-          willChange: 'transform',
-          pointerEvents: isHeaderHidden ? 'none' : 'auto'
-        }}
-        onMouseLeave={handleMouseLeave}
+      <div
+        ref={headerPlaceholderRef}
+        style={isHeaderFixed ? { height: `${headerHeight}px` } : undefined}
       >
+        <header
+          ref={headerRef}
+          className="sarine-global-header bg-[var(--white)] border-b border-[var(--white)] shadow-xs"
+          style={{
+            position: isHeaderFixed ? 'fixed' : 'relative',
+            top: isHeaderFixed ? 0 : undefined,
+            left: isHeaderFixed ? 0 : undefined,
+            right: isHeaderFixed ? 0 : undefined,
+            width: '100%',
+            zIndex: 40,
+            transform: isHeaderFixed && isHeaderHidden ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
+            transition: 'transform 280ms ease-in-out',
+            willChange: 'transform',
+            pointerEvents: isHeaderFixed && isHeaderHidden ? 'none' : 'auto'
+          }}
+          onMouseLeave={handleMouseLeave}
+        >
         {/* TIER 2: MAIN BRAND HEADER (Warm Pale Ivory/Lavender #FAF5FC) */}
         <div className="bg-[var(--white)]">
           <div className="site-container py-3 sm:py-4 flex items-center justify-between gap-4">
@@ -2028,8 +2068,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
         )}
-      </header>
-
+        </header>
+      </div>
       {/* Global Search Overlay */}
       <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
