@@ -52,7 +52,7 @@ interface CartState {
 type CartAction =
   | { type: 'HYDRATION_START' }
   | { type: 'HYDRATION_SUCCESS'; payload: { validLines: CartLine[]; productsByLineKey: Record<string, Product>; hasAdjustments: boolean } }
-  | { type: 'ADD_ITEM'; payload: { product: Product; quantity: number; variant?: ProductVariant } }
+  | { type: 'ADD_ITEM'; payload: { product: Product; quantity: number; variant?: ProductVariant; openDrawer: boolean } }
   | { type: 'REMOVE_ITEM'; payload: { productId: string; variantId?: string } }
   | { type: 'UPDATE_QUANTITY'; payload: { productId: string; variantId?: string; quantity: number } }
   | { type: 'CLEAR_CART' }
@@ -96,7 +96,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
         ...state,
         lines: nextLines,
         productsByLineKey: { ...state.productsByLineKey, [key]: product },
-        isDrawerOpen: true
+        isDrawerOpen: action.payload.openDrawer ? true : state.isDrawerOpen
       };
     }
     case 'REMOVE_ITEM': {
@@ -141,7 +141,7 @@ interface CartContextValue {
   storewideCampaign: FestivalCampaign | null;
   storewideDiscountPercent: number;
   promotionDiscount: number;
-  addItem: (product: Product, quantity?: number, variant?: ProductVariant) => void;
+  addItem: (product: Product, quantity?: number, variant?: ProductVariant, openDrawer?: boolean) => void;
   removeItem: (productId: string, variantId?: string) => void;
   updateQuantity: (productId: string, quantity: number, variantId?: string) => void;
   clearCart: () => void;
@@ -219,8 +219,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => { cancelled = true; };
   }, []);
 
-  const addItem = useCallback((product: Product, quantity = 1, variant?: ProductVariant) => {
-    dispatch({ type: 'ADD_ITEM', payload: { product, quantity, variant } });
+  const addItem = useCallback((product: Product, quantity = 1, variant?: ProductVariant, openDrawer = true) => {
+    dispatch({ type: 'ADD_ITEM', payload: { product, quantity, variant, openDrawer } });
   }, []);
   const removeItem = useCallback((productId: string, variantId?: string) => dispatch({ type: 'REMOVE_ITEM', payload: { productId, variantId } }), []);
   const updateQuantity = useCallback((productId: string, quantity: number, variantId?: string) => dispatch({ type: 'UPDATE_QUANTITY', payload: { productId, quantity, variantId } }), []);

@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { Product, isInStock, JEWELLERY_TYPE_LABELS, getDiscountPercent } from '../types/product';
 import { formatInr } from '../utils/currency';
 import { useWishlist } from '../context/WishlistContext';
-import { Gem, Heart, Star, Plus } from 'lucide-react';
+import { Gem, Heart, Star, Plus, Check } from 'lucide-react';
 import { hostingerStorefrontService } from '../services/hostinger/hostingerStorefrontService';
 import { useCart } from '../context/CartContext';
 import { getProductDetailHref } from '../utils/productLinks';
@@ -28,6 +28,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { storewideDiscountPercent, addItem } = useCart();
   const [variantPickerOpen, setVariantPickerOpen] = React.useState(false);
+  const [quickAddSuccess, setQuickAddSuccess] = React.useState(false);
+  const [quickAddPopped, setQuickAddPopped] = React.useState(false);
+  const quickAddSuccessTimer = React.useRef<number | null>(null);
+  const quickAddPopTimer = React.useRef<number | null>(null);
+
+  React.useEffect(() => () => {
+    if (quickAddSuccessTimer.current) window.clearTimeout(quickAddSuccessTimer.current);
+    if (quickAddPopTimer.current) window.clearTimeout(quickAddPopTimer.current);
+  }, []);
+
+  const showQuickAddSuccess = () => {
+    if (quickAddSuccessTimer.current) window.clearTimeout(quickAddSuccessTimer.current);
+    if (quickAddPopTimer.current) window.clearTimeout(quickAddPopTimer.current);
+    setQuickAddSuccess(true);
+    setQuickAddPopped(true);
+    quickAddPopTimer.current = window.setTimeout(() => setQuickAddPopped(false), 160);
+    quickAddSuccessTimer.current = window.setTimeout(() => setQuickAddSuccess(false), 750);
+  };
   const variantPickerId = React.useId();
   const wishlisted = isInWishlist(product.id);
   const discountPercent = getDiscountPercent(product);
@@ -69,12 +87,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
       return;
     }
 
-    addItem(product, 1, availableVariants[0]);
+    addItem(product, 1, availableVariants[0], false);
+    showQuickAddSuccess();
   };
 
   const handleVariantSelect = (variant: NonNullable<Product['variants']>[number]) => {
-    addItem(product, 1, variant);
+    addItem(product, 1, variant, false);
     setVariantPickerOpen(false);
+    showQuickAddSuccess();
   };
 
   return (
@@ -242,9 +262,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
               aria-label={availableVariants.length > 1 ? `Choose an option for ${product.name}` : `Add ${product.name} to bag`}
               aria-expanded={availableVariants.length > 1 ? variantPickerOpen : undefined}
               aria-controls={availableVariants.length > 1 ? variantPickerId : undefined}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--white)] !text-[color:var(--plum)] shadow-sm transition-all duration-200 hover:border-[var(--gold)] hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border shadow-sm transition-all duration-200 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation ${
+                quickAddSuccess
+                  ? 'border-emerald-500 bg-emerald-50 !text-[color:#15803D]'
+                  : 'border-[var(--border)] bg-[var(--white)] !text-[color:var(--plum)] hover:border-[var(--gold)]'
+              } ${quickAddPopped ? 'scale-110' : 'scale-100'}`}
             >
-              <Plus size={14} strokeWidth={2} aria-hidden="true" />
+              {quickAddSuccess
+                ? <Check size={14} strokeWidth={2.4} aria-hidden="true" />
+                : <Plus size={14} strokeWidth={2} aria-hidden="true" />}
             </button>
           </div>
         </div>
