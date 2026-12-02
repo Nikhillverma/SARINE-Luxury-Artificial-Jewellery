@@ -165,15 +165,13 @@ app.get("/health/db", async (_req, res) => {
     await testDatabase();
     res.json({
       status: "ok",
-      database: "connected",
-      diagnostic: "staging-db-route-v1"
+      database: "connected"
     });
   } catch (error) {
     console.error("Database health check failed:", error.message);
     res.status(503).json({
       status: "error",
-      database: "unavailable",
-      diagnostic: "staging-db-route-v1"
+      database: "unavailable"
     });
   }
 });
