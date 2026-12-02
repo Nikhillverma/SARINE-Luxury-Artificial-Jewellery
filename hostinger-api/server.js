@@ -64,6 +64,7 @@ const allowedOrigins = new Set([
   "https://www.lavender-emu-732118.hostingersite.com",
   "http://lavender-emu-732118.hostingersite.com",
   "http://www.lavender-emu-732118.hostingersite.com",
+  "https://lucid-steelblue-mosquito-81.hostingersite.com",
   "http://localhost:5173",
   "http://127.0.0.1:5173"
 ]);
