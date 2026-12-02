@@ -125,6 +125,9 @@ function MainAppShell() {
   const [includeAll, setIncludeAll] = useState<boolean>(false);
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
+  // Collection/category pages already render their own fixed Filters + Sort bar.
+  // Keep the five-item primary bottom navigation on the homepage and other pages.
+  const isCollectionPage = location.pathname === '/shop';
 
 
 
@@ -224,7 +227,7 @@ function MainAppShell() {
 
       {/* Public Storefront Footer */}
       {!isAdminRoute && <Footer />}
-      {!isAdminRoute && <MobileBottomNav />}
+      {!isAdminRoute && !isCollectionPage && <MobileBottomNav />}
     </div>
     </>
   );
