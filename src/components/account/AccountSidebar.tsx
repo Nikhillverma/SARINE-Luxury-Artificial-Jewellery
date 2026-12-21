@@ -84,7 +84,16 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
           { title: "Account Settings", links: settingsLinks },
           { title: "Assistance", links: assistanceLinks },
         ].map(({ title, links }) => (
-          <details key={title} onToggle={event => { if (event.currentTarget.open) document.getElementById("mobile-account-sidebar")?.scrollTo({ top: 0, behavior: "smooth" }); }} className="overflow-hidden rounded-xl border border-[#E5D9EA] bg-[#F7F0FA]">
+          <details key={title} onToggle={event => {
+            if (!event.currentTarget.open) return;
+            const section = event.currentTarget;
+            const sidebar = document.getElementById("mobile-account-sidebar");
+            if (!sidebar) return;
+            requestAnimationFrame(() => {
+              const targetTop = section.getBoundingClientRect().top - sidebar.getBoundingClientRect().top + sidebar.scrollTop - 12;
+              sidebar.scrollTo({ top: targetTop, behavior: "smooth" });
+            });
+          }} className="overflow-hidden rounded-xl border border-[#E5D9EA] bg-[#F7F0FA]">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#563568] marker:hidden [&::-webkit-details-marker]:hidden">
               <span>{title}</span>
               <ChevronRight size={16} className="shrink-0 text-[#8061A0] transition-transform [details[open]_&]:rotate-90"/>
