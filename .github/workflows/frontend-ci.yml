@@ -38,14 +38,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Regenerate dependency lockfile for security updates
-        run: npm install --package-lock-only
-      - name: Upload regenerated lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: sarine-frontend-package-lock
-          path: package-lock.json
-          retention-days: 1
       - name: Install frontend dependencies
         run: npm ci
       - name: TypeScript check
