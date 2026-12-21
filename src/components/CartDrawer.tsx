@@ -52,6 +52,7 @@ export const CartDrawer: React.FC = () => {
   });
   const [couponError, setCouponError] = useState<string | null>(null);
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const couponRequestInFlightRef = React.useRef(false);
   const activeCoupon = !storewideDiscountPercent && appliedCoupon && appliedCoupon.subtotal === subtotal ? appliedCoupon : null;
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export const CartDrawer: React.FC = () => {
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (couponRequestInFlightRef.current) return;
     setCouponError(null);
     if (storewideDiscountPercent > 0) { setCouponError('A storewide sale is already applied automatically. Coupon codes cannot be combined with this offer.'); return; }
     const code = couponInput.trim().toUpperCase();
@@ -75,6 +77,7 @@ export const CartDrawer: React.FC = () => {
     // when the shopper enters a different or invalid code.
     setAppliedCoupon(null);
     localStorage.removeItem('sarine_applied_coupon');
+    couponRequestInFlightRef.current = true;
     setIsApplyingCoupon(true);
     try {
       const result = await validateStorefrontCoupon(code, subtotal);
@@ -85,6 +88,7 @@ export const CartDrawer: React.FC = () => {
     } catch (err) {
       setCouponError(err instanceof Error ? err.message : 'This coupon could not be applied.');
     } finally {
+      couponRequestInFlightRef.current = false;
       setIsApplyingCoupon(false);
     }
   };
