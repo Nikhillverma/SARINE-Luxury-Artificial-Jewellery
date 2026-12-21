@@ -40,6 +40,15 @@ const assistanceLinks = [
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const navigateToAccountTop = () => {
+    close();
+    requestAnimationFrame(() => {
+      const accountTop = document.getElementById("account-top");
+      if (!accountTop) return;
+      const top = accountTop.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    });
+  };
 
   useEffect(() => {
     if (window.matchMedia("(max-width: 1023px)").matches) setOpen(true);
