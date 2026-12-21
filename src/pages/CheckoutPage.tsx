@@ -95,6 +95,7 @@ export const CheckoutPage: React.FC = () => {
   // State and ref to track if an order is being placed or was placed successfully
   const [orderPlaced, setOrderPlaced] = useState(false);
   const orderPlacedRef = useRef(false);
+  const submitInFlightRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [submitNotice, setSubmitNotice] = useState<string | null>(null);
@@ -198,6 +199,8 @@ export const CheckoutPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // A ref closes the same-tick gap before React can render the disabled state.
+    if (submitInFlightRef.current) return;
     setSubmitError(null);
     setSubmitNotice(null);
 
@@ -205,6 +208,7 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
+    submitInFlightRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -240,6 +244,7 @@ export const CheckoutPage: React.FC = () => {
         // show "Could not start payment, please try again", keep the cart and form, and do NOT navigate. Only COD may skip Razorpay.
         if (!order.razorpayOrderId || !order.keyId) {
           setSubmitError('Could not start payment, please try again');
+          submitInFlightRef.current = false;
           setIsSubmitting(false);
           return;
         }
