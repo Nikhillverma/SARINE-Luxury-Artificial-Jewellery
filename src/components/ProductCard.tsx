@@ -31,6 +31,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
   const [quickAddSuccess, setQuickAddSuccess] = React.useState(false);
   const [quickAddPopped, setQuickAddPopped] = React.useState(false);
   const quickAddSuccessTimer = React.useRef<number | null>(null);
+  const quickAddInFlightRef = React.useRef(false);
   const quickAddPopTimer = React.useRef<number | null>(null);
 
   React.useEffect(() => () => {
@@ -44,7 +45,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
     setQuickAddSuccess(true);
     setQuickAddPopped(true);
     quickAddPopTimer.current = window.setTimeout(() => setQuickAddPopped(false), 160);
-    quickAddSuccessTimer.current = window.setTimeout(() => setQuickAddSuccess(false), 750);
+    quickAddSuccessTimer.current = window.setTimeout(() => {
+      setQuickAddSuccess(false);
+      quickAddInFlightRef.current = false;
+      quickAddSuccessTimer.current = null;
+    }, 750);
   };
   const variantPickerId = React.useId();
   const wishlisted = isInWishlist(product.id);
@@ -80,18 +85,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, homepageWishl
   const handleQuickAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!canQuickAdd) return;
+    if (!canQuickAdd || quickAddInFlightRef.current) return;
 
     if (availableVariants.length > 1) {
       setVariantPickerOpen(open => !open);
       return;
     }
 
+    quickAddInFlightRef.current = true;
     addItem(product, 1, availableVariants[0], false);
     showQuickAddSuccess();
   };
 
   const handleVariantSelect = (variant: NonNullable<Product['variants']>[number]) => {
+    if (quickAddInFlightRef.current) return;
+    quickAddInFlightRef.current = true;
     addItem(product, 1, variant, false);
     setVariantPickerOpen(false);
     showQuickAddSuccess();
