@@ -96,19 +96,39 @@ app.use(cors({
 // own bounded allowance so routine storefront/API traffic cannot starve them.
 const isAdminAuthRoute = (req) => req.path.startsWith("/admin/auth/");
 
+// Return a predictable JSON response for throttled requests. Frontends can
+// handle this as a normal API error instead of trying to parse plain-text output.
+const rateLimitJsonHandler = (req, res) => {
+  const resetTime = req.rateLimit?.resetTime;
+  const retryAfterSeconds = resetTime instanceof Date
+    ? Math.max(1, Math.ceil((resetTime.getTime() - Date.now()) / 1000))
+    : 60;
+
+  res.status(429).json({
+    error: "Too many requests. Please wait a moment and try again.",
+    code: "RATE_LIMITED",
+    retryAfterSeconds
+  });
+};
+
+// Storefront navigation can fan out into several read requests. Allow a
+// reasonable burst while retaining a firm per-IP ceiling against abuse.
 app.use("/api", rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 300,
+  limit: 1200,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  skip: isAdminAuthRoute
+  skip: isAdminAuthRoute,
+  handler: rateLimitJsonHandler
 }));
 
+// Keep the tighter authentication-specific allowance unchanged.
 app.use("/api/admin/auth", rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 120,
   standardHeaders: "draft-8",
-  legacyHeaders: false
+  legacyHeaders: false,
+  handler: rateLimitJsonHandler
 }));
 
 // Verify webhook signatures against raw bytes before JSON parsing.
