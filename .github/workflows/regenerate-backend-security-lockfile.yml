@@ -1,0 +1,49 @@
+name: Regenerate backend security lockfile
+on:
+  push:
+    branches:
+      - fix/patch-vulnerabilities-358f4419-1796983752
+    paths:
+      - 'hostinger-api/package.json'
+      - '.github/workflows/regenerate-backend-security-lockfile.yml'
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/patch-vulnerabilities-358f4419-1796983752
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: hostinger-api/package-lock.json
+      - name: Regenerate backend lockfile
+        working-directory: hostinger-api
+        run: npm install --package-lock-only
+      - name: Confirm patched mysql2 version
+        working-directory: hostinger-api
+        run: node -e "const p=require('./package-lock.json').packages; console.log('mysql2',p['node_modules/mysql2']?.version)"
+      - name: Install exact backend lockfile
+        working-directory: hostinger-api
+        run: npm ci
+      - name: Security audit
+        working-directory: hostinger-api
+        run: npm audit
+      - name: Run backend tests
+        working-directory: hostinger-api
+        run: npm test
+      - name: Commit updated backend lockfile
+        run: |
+          if ! git diff --quiet -- hostinger-api/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add hostinger-api/package-lock.json
+            git commit -m "fix: regenerate backend mysql2 security lockfile"
+            git push origin HEAD:fix/patch-vulnerabilities-358f4419-1796983752
+          else
+            echo "Backend lockfile already up to date"
+          fi
