@@ -40,6 +40,15 @@ const assistanceLinks = [
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const navigateToAccountTop = () => {
+    close();
+    requestAnimationFrame(() => {
+      const accountTop = document.getElementById("account-top");
+      if (!accountTop) return;
+      const top = accountTop.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    });
+  };
 
   useEffect(() => {
     if (window.matchMedia("(max-width: 1023px)").matches) setOpen(true);
@@ -61,20 +70,20 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My SARINE</p>
         <div className="mt-3 flex items-center justify-between text-sm"><span className="text-[#806F88]">Orders</span><strong className="text-[#563568]">{orderCount}</strong></div>
         <nav aria-label="My SARINE navigation" className="mt-3">
-          <a href="#account-page-overview" onClick={close} className={linkClass}><LayoutDashboard size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">Overview</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>
+          <a href="#account-page-overview" onClick={navigateToAccountTop} className={linkClass}><LayoutDashboard size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">Overview</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>
         </nav>
       </div>
       {children}
       <div className="mt-3 border-t border-[#E5D9EA] pt-3 lg:mt-5 lg:pt-4">
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Account</p>
         <nav aria-label="Profile navigation" className="space-y-1">
-          {profileLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+          {profileLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={navigateToAccountTop} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
         </nav>
       </div>
       <div className="mt-3 border-t border-[#E5D9EA] pt-3 lg:mt-5 lg:pt-4">
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Shopping</p>
         <nav aria-label="Account navigation" className="space-y-1">
-          {primaryLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+          {primaryLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={navigateToAccountTop} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
         </nav>
       </div>
       {/* Mobile: keep the three requested groups as clear, accessible dropdowns. */}
@@ -100,7 +109,7 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
             </summary>
             <nav aria-label={`${title} navigation`} className="space-y-1 border-t border-[#E5D9EA] px-2 py-2">
               {links.map(({ label, href, icon: Icon }) => (
-                <a key={label} href={href} onClick={close} className="group flex min-h-11 w-full items-center gap-3 rounded-lg bg-[#F7F0FA] px-3 py-2 text-left text-sm font-medium text-[#594B60] opacity-100 transition-colors hover:bg-[#E9DDF0] hover:text-[#563568] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0]">
+                <a key={label} href={href} onClick={navigateToAccountTop} className="group flex min-h-11 w-full items-center gap-3 rounded-lg bg-[#F7F0FA] px-3 py-2 text-left text-sm font-medium text-[#594B60] opacity-100 transition-colors hover:bg-[#E9DDF0] hover:text-[#563568] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8061A0]">
                   <Icon size={17} className="shrink-0 text-[#8061A0] opacity-100"/>
                   <span className="flex-1 opacity-100">{label}</span>
                   <ChevronRight size={15} className="shrink-0 text-[#A18DAA] opacity-100"/>
@@ -115,19 +124,19 @@ export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout
         <div className="mt-5 border-t border-[#E5D9EA] pt-4">
           <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">My Benefits</p>
           <nav aria-label="Rewards and support navigation" className="space-y-1">
-            {benefitLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+            {benefitLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={navigateToAccountTop} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
           </nav>
         </div>
         <div className="mt-5 border-t border-[#E5D9EA] pt-4">
           <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Account Settings</p>
           <nav aria-label="Account security and preferences" className="space-y-1">
-            {settingsLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+            {settingsLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={navigateToAccountTop} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
           </nav>
         </div>
         <div className="mt-5 border-t border-[#E5D9EA] pt-4">
           <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#806F88]">Assistance</p>
           <nav aria-label="Assistance navigation" className="space-y-1">
-            {assistanceLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={close} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
+            {assistanceLinks.map(({ label, href, icon: Icon }) => <a key={label} href={href} onClick={navigateToAccountTop} className={linkClass}><Icon size={17} className="shrink-0 text-[#8061A0]"/><span className="flex-1">{label}</span><ChevronRight size={15} className="text-[#A18DAA]"/></a>)}
           </nav>
         </div>
       </div>
