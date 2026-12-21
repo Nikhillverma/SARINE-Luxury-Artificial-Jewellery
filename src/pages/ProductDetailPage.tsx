@@ -82,6 +82,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
   }, []);
   const [shareToast, setShareToast] = useState<boolean>(false);
   const [productAlertBusy, setProductAlertBusy] = useState(false);
+  const productAlertInFlightRef = React.useRef(false);
   const [productAlertNotice, setProductAlertNotice] = useState('');
 
   useEffect(() => {
@@ -263,7 +264,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
   };
 
   const handleProductAlert = async (type: "back_in_stock" | "price_drop") => {
-    if (!product) return;
+    if (!product || productAlertInFlightRef.current) return;
+    productAlertInFlightRef.current = true;
     setProductAlertBusy(true);
     setProductAlertNotice("");
     try {
@@ -271,7 +273,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
       setProductAlertNotice(type === "back_in_stock" ? "You’re subscribed. We’ll show the alert in My Account when this piece is back in stock." : "You’re subscribed. We’ll show the alert in My Account when this piece’s price drops.");
     } catch (error) {
       setProductAlertNotice(error instanceof Error ? error.message : "Unable to save this alert. Please sign in and try again.");
-    } finally { setProductAlertBusy(false); }
+    } finally {
+      productAlertInFlightRef.current = false;
+      setProductAlertBusy(false);
+    }
   };
 
   const handleBuyNow = () => {
