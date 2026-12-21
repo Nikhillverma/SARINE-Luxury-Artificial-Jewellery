@@ -1,0 +1,51 @@
+name: Dependency Security Audit
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-audit:
+    name: Frontend dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked frontend dependencies
+        run: npm ci --ignore-scripts
+      - name: Fail on any low-or-higher frontend vulnerability
+        run: npm audit --audit-level=low
+
+  backend-audit:
+    name: Hostinger API dependency audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hostinger-api
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked backend dependencies
+        run: npm ci --ignore-scripts
+      - name: Fail on any low-or-higher backend vulnerability
+        run: npm audit --audit-level=low
