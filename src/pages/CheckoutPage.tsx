@@ -96,7 +96,12 @@ export const CheckoutPage: React.FC = () => {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const orderPlacedRef = useRef(false);
   const submitInFlightRef = useRef(false);
+  const paymentVerificationInFlightRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const releaseSubmitLock = () => {
+    submitInFlightRef.current = false;
+    setIsSubmitting(false);
+  };
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [submitNotice, setSubmitNotice] = useState<string | null>(null);
 
@@ -244,8 +249,7 @@ export const CheckoutPage: React.FC = () => {
         // show "Could not start payment, please try again", keep the cart and form, and do NOT navigate. Only COD may skip Razorpay.
         if (!order.razorpayOrderId || !order.keyId) {
           setSubmitError('Could not start payment, please try again');
-          submitInFlightRef.current = false;
-          setIsSubmitting(false);
+          releaseSubmitLock();
           return;
         }
 
@@ -276,6 +280,8 @@ export const CheckoutPage: React.FC = () => {
             razorpay_payment_id: string;
             razorpay_signature: string;
           }) => {
+            if (paymentVerificationInFlightRef.current) return;
+            paymentVerificationInFlightRef.current = true;
             console.log('[Checkout] Razorpay returned payment authorization, verifying signature...');
             setIsVerifyingPayment(true);
             try {
@@ -320,7 +326,8 @@ export const CheckoutPage: React.FC = () => {
               setSubmitError('Payment failed or cancelled, please try again.');
             } finally {
               setIsVerifyingPayment(false);
-              setIsSubmitting(false);
+              paymentVerificationInFlightRef.current = false;
+              releaseSubmitLock();
             }
           },
           modal: {
