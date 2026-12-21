@@ -20,7 +20,11 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
-    "mysql2": "^3.26.0",
+    "mysql2": "^3.26.5",
     "razorpay": "^2.9.8"
+  },
+  "overrides": {
+    "axios": "^1.22.0",
+    "form-data": "^4.0.7"
   }
 }
