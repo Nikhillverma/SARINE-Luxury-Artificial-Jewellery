@@ -71,6 +71,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
   const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [addedToast, setAddedToast] = useState<boolean>(false);
+  const cartActionInFlightRef = React.useRef(false);
+  const [cartActionBusy, setCartActionBusy] = useState(false);
+  const cartActionTimerRef = React.useRef<number | null>(null);
   const [shareToast, setShareToast] = useState<boolean>(false);
   const [productAlertBusy, setProductAlertBusy] = useState(false);
   const [productAlertNotice, setProductAlertNotice] = useState('');
@@ -236,10 +239,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
   };
 
   const handleAddToCart = () => {
-    if (!product || !inStock || (hasVariants && !selectedVariant)) return;
+    if (cartActionInFlightRef.current || !product || !inStock || (hasVariants && !selectedVariant)) return;
+    cartActionInFlightRef.current = true;
+    setCartActionBusy(true);
     addItem(product, quantity, selectedVariant);
     setAddedToast(true);
-    setTimeout(() => setAddedToast(false), 3000);
+    window.setTimeout(() => setAddedToast(false), 3000);
+    cartActionTimerRef.current = window.setTimeout(() => {
+      cartActionInFlightRef.current = false;
+      setCartActionBusy(false);
+      cartActionTimerRef.current = null;
+    }, 650);
   };
 
   const handleProductAlert = async (type: "back_in_stock" | "price_drop") => {
@@ -255,7 +265,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
   };
 
   const handleBuyNow = () => {
-    if (!product || !inStock || (hasVariants && !selectedVariant)) return;
+    if (cartActionInFlightRef.current || !product || !inStock || (hasVariants && !selectedVariant)) return;
+    cartActionInFlightRef.current = true;
+    setCartActionBusy(true);
     addItem(product, quantity, selectedVariant);
     navigate('/checkout');
   };
@@ -569,11 +581,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  disabled={!inStock}
+                  disabled={!inStock || cartActionBusy}
                   className="flex-1 py-3 px-4 bg-[var(--plum)] text-[color:var(--white)] hover:bg-[var(--gold)] active:bg-[var(--plum-dark)] disabled:bg-[var(--muted)] text-xs uppercase tracking-[0.2em] font-medium rounded-xs transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                 >
                   <ShoppingBag size={15} />
-                  <span>{hasVariants && !selectedVariant ? 'Choose Option' : inStock ? 'Add to Bag' : 'Sold Out'}</span>
+                  <span>{cartActionBusy ? 'Adding…' : hasVariants && !selectedVariant ? 'Choose Option' : inStock ? 'Add to Bag' : 'Sold Out'}</span>
                 </button>
 
                 {/* Wishlist toggle */}
@@ -600,9 +612,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
                 <button
                   type="button"
                   onClick={handleBuyNow}
+                  disabled={cartActionBusy}
                   className="w-full mt-3 py-3 bg-[var(--plum)] hover:bg-[var(--gold)] active:bg-[var(--plum-dark)] text-[color:var(--white)] text-xs uppercase tracking-[0.2em] font-medium rounded-xs transition-colors shadow-xs cursor-pointer"
                 >
-                  Buy Now with Express Checkout
+                  {cartActionBusy ? 'Please wait…' : 'Buy Now with Express Checkout'}
                 </button>
               )}
             </div>
