@@ -7,7 +7,7 @@ on:
       - 'package.json'
       - '.github/workflows/regenerate-frontend-security-lockfile.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   regenerate:
     runs-on: ubuntu-latest
@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: fix/patch-vulnerabilities-d0f316e3-1797839841
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,10 +32,14 @@ jobs:
         run: npm run lint
       - name: Production build
         run: npm run build
-      - name: Upload regenerated lockfile
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sarine-frontend-package-lock
-          path: package-lock.json
-          retention-days: 1
+      - name: Commit updated lockfile
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "fix: regenerate frontend security dependency lockfile"
+            git push origin HEAD:fix/patch-vulnerabilities-d0f316e3-1797839841
+          else
+            echo "Lockfile already up to date"
+          fi
