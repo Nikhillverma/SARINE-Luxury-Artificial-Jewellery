@@ -74,6 +74,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
   const cartActionInFlightRef = React.useRef(false);
   const [cartActionBusy, setCartActionBusy] = useState(false);
   const cartActionTimerRef = React.useRef<number | null>(null);
+  const addedToastTimerRef = React.useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (cartActionTimerRef.current !== null) window.clearTimeout(cartActionTimerRef.current);
+    if (addedToastTimerRef.current !== null) window.clearTimeout(addedToastTimerRef.current);
+  }, []);
   const [shareToast, setShareToast] = useState<boolean>(false);
   const [productAlertBusy, setProductAlertBusy] = useState(false);
   const [productAlertNotice, setProductAlertNotice] = useState('');
@@ -244,7 +250,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ includeAll
     setCartActionBusy(true);
     addItem(product, quantity, selectedVariant);
     setAddedToast(true);
-    window.setTimeout(() => setAddedToast(false), 3000);
+    if (addedToastTimerRef.current !== null) window.clearTimeout(addedToastTimerRef.current);
+    addedToastTimerRef.current = window.setTimeout(() => {
+      setAddedToast(false);
+      addedToastTimerRef.current = null;
+    }, 3000);
     cartActionTimerRef.current = window.setTimeout(() => {
       cartActionInFlightRef.current = false;
       setCartActionBusy(false);
