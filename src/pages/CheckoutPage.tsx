@@ -256,7 +256,7 @@ export const CheckoutPage: React.FC = () => {
         const isLoaded = await loadRazorpayCheckoutScript();
         if (!isLoaded) {
           setSubmitError('Payment failed or cancelled, please try again.');
-          setIsSubmitting(false);
+          releaseSubmitLock();
           return;
         }
 
@@ -333,7 +333,7 @@ export const CheckoutPage: React.FC = () => {
           modal: {
             ondismiss: () => {
               console.log('[Checkout] Razorpay checkout dismissed by shopper');
-              setIsSubmitting(false);
+              releaseSubmitLock();
               setSubmitError('Payment failed or cancelled, please try again.');
             }
           }
@@ -342,7 +342,7 @@ export const CheckoutPage: React.FC = () => {
         const rzp = new (window as any).Razorpay(options);
         rzp.on('payment.failed', (resp: any) => {
           console.error('[Checkout] Payment failed:', resp.error);
-          setIsSubmitting(false);
+          releaseSubmitLock();
           setSubmitError('Payment failed or cancelled, please try again.');
         });
         rzp.open();
@@ -372,7 +372,7 @@ export const CheckoutPage: React.FC = () => {
         err.message ||
           'We encountered an issue verifying your order. Please review your bag and try again.'
       );
-      setIsSubmitting(false);
+      releaseSubmitLock();
     }
   };
 
