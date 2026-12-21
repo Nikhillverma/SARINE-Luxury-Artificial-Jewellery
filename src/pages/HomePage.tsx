@@ -107,15 +107,32 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
     const storedRange = window.sessionStorage.getItem('sarine_product_range');
     return storedRange === 'artificial' || storedRange === 'demi-fine' ? storedRange : undefined;
   });
+  // Coalesce rapid range-tab clicks into one navigation/data refresh. The last
+  // selected range wins, so a burst cannot launch a separate batch of requests
+  // for every intermediate tab the customer touched.
+  const rangeChangeTimerRef = useRef<number | null>(null);
   const selectProductCollection = (collection?: ProductCollection) => {
-    setSelectedProductCollection(collection);
-    if (collection) window.sessionStorage.setItem('sarine_product_range', collection);
-    else window.sessionStorage.removeItem('sarine_product_range');
-    const next = new URLSearchParams(rangeParams);
-    if (collection) next.set('range', collection);
-    else next.delete('range');
-    setRangeParams(next, { replace: false });
+    if (rangeChangeTimerRef.current !== null) {
+      window.clearTimeout(rangeChangeTimerRef.current);
+      rangeChangeTimerRef.current = null;
+    }
+    if (collection === selectedProductCollection) return;
+
+    rangeChangeTimerRef.current = window.setTimeout(() => {
+      rangeChangeTimerRef.current = null;
+      setSelectedProductCollection(collection);
+      if (collection) window.sessionStorage.setItem('sarine_product_range', collection);
+      else window.sessionStorage.removeItem('sarine_product_range');
+      const next = new URLSearchParams(window.location.search);
+      if (collection) next.set('range', collection);
+      else next.delete('range');
+      setRangeParams(next, { replace: false });
+    }, 160);
   };
+
+  useEffect(() => () => {
+    if (rangeChangeTimerRef.current !== null) window.clearTimeout(rangeChangeTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (rangeFromUrl === "home") {
@@ -166,8 +183,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   useEffect(() => {
     let cancelled = false;
-    setManualCuratedFavourites([]);
-    setHasPublishedCuratedFavourites(false);
     hostingerStorefrontService.getPublicCuratedFavourites()
       .then(result => {
         if (!cancelled) {
@@ -181,8 +196,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   useEffect(() => {
     let cancelled = false;
-    setExploreProducts([]);
-    setHasPublishedExploreNow(false);
     hostingerStorefrontService.getPublicExploreNow()
       .then(result => {
         if (!cancelled) {
@@ -213,7 +226,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   useEffect(() => {
     let cancelled = false;
-    setCategoryImageOverrides({});
     hostingerStorefrontService.getPublicHomepageCategoryImages()
       .then(result => { if (!cancelled) setCategoryImageOverrides(result.images || {}); })
       .catch(error => console.warn("[HomePage] Category image overrides unavailable; using category defaults.", error));
@@ -229,7 +241,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   useEffect(() => {
     let cancelled = false;
-    setShopByGender({ version: 1, forHerImageUrl: "", forHimImageUrl: "" });
     hostingerStorefrontService.getPublicShopByGender()
       .then(result => { if (!cancelled && result.settings) setShopByGender(result.settings); })
       .catch(error => console.warn("[HomePage] Shop by Gender settings unavailable; using empty image placeholders.", error));
@@ -238,7 +249,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   useEffect(() => {
     let cancelled = false;
-    setOccasions([]);
     hostingerStorefrontService.getPublicOccasions()
       .then(result => { if (!cancelled && Array.isArray(result.occasions)) setOccasions(result.occasions); })
       .catch(error => console.warn("[HomePage] Published occasion cards unavailable; using defaults.", error));
@@ -305,7 +315,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   useEffect(() => {
     let cancelled = false;
-    setEditorial(current => ({ ...current, active: false }));
     hostingerStorefrontService.getPublicEditorial()
       .then(result => { if (!cancelled && result.editorial) setEditorial(result.editorial); else if (!cancelled && result.editorial === null) setEditorial(current => ({ ...current, active: false })); })
       .catch(error => console.warn('[HomePage] Editorial content unavailable; using default content.', error));
@@ -314,7 +323,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   useEffect(() => {
     let cancelled = false;
-    setHomepageContent(DEFAULT_HOMEPAGE_CONTENT);
     hostingerStorefrontService.getPublicHomepageContent()
       .then(result => { if (!cancelled && result.content) setHomepageContent(result.content); })
       .catch(error => console.warn('[HomePage] Editable homepage content unavailable; using the built-in defaults.', error));
@@ -323,8 +331,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
 
   useEffect(() => {
     let cancelled = false;
-    setManagedHeroSlides([]);
-    setHeroBannersLoaded(false);
     hostingerStorefrontService.getPublicBanners()
       .then(result => {
         if (cancelled) return;
@@ -354,10 +360,6 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
     async function loadData() {
       setLoading(true);
       setLoadError(false);
-      setCategories([]);
-      setBestsellers([]);
-      setCuratedFavourites([]);
-      setNewArrivals([]);
       try {
         // Keep each homepage collection independent: one unavailable endpoint must
         // not prevent the other sections from rendering their successfully loaded data.
