@@ -99,7 +99,7 @@ const defaultHomepageLayout: HomepageLayout = {
 };
 
 export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
-  const [, setRangeParams] = useSearchParams();
+  const [rangeParams, setRangeParams] = useSearchParams();
   const rangeFromUrl = rangeParams.get('range');
   const [selectedProductCollection, setSelectedProductCollection] = useState<ProductCollection | undefined>(() => {
     if (rangeFromUrl === 'home') return undefined;
