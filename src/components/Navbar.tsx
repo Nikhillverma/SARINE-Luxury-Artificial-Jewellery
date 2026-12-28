@@ -432,7 +432,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* Customer Account & Orders Dropdown */}
               <div
-                className="relative"
+                className="relative hidden sm:block"
                 onMouseEnter={handleAccountMouseEnter}
                 onMouseLeave={handleAccountMouseLeave}
               >
@@ -452,15 +452,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       isAccountMenuOpen ? 'rotate-180' : ''
                     }`}
                   />
-                </Link>
-
-                {/* Mobile Account Icon Only */}
-                <Link
-                  to="/account"
-                  className="sm:hidden inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-[#302438] hover:text-[color:var(--plum)] transition-colors rounded-full hover:bg-[var(--white)]"
-                  aria-label="My Account"
-                >
-                  <User size={19} strokeWidth={1.5} className="text-[color:var(--plum)]" />
                 </Link>
 
                 {/* Account & Orders Dropdown Menu */}
