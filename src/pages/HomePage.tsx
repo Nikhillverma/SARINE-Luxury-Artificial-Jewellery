@@ -553,7 +553,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
       <section id="categories" style={{ order: sectionOrder("categories"), display: sectionVisible("categories") ? undefined : "none" }} className="w-full py-6 sm:py-7 lg:py-10">
         <div className="site-container">
           <div className="relative mb-5 flex items-center justify-center gap-4">
-            <h2 className="w-full text-center font-serif text-xl font-normal !font-medium !text-[#2B1A33] sm:text-2xl lg:text-3xl">Shop by Category</h2>
+            <h2 className="w-full text-center font-serif text-2xl font-normal !text-[color:var(--heading)] sm:text-3xl lg:text-4xl">Shop by Category</h2>
 
           </div>
 
@@ -629,7 +629,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
       <section style={{ order: sectionOrder("new-arrivals"), display: sectionVisible("new-arrivals") ? undefined : "none", backgroundColor: "var(--white)" }} className="sarine-product-section sarine-section-new-arrivals py-6 sm:py-8 lg:py-10 border-t border-[var(--border)] bg-white">
         <div className="site-container">
           <div className="sarine-section-heading sarine-section-heading--new w-full mb-3 sm:mb-4">
-            <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl !text-[#2B1A33] !font-medium">
+            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl !text-[color:var(--heading)] font-normal">
               New Arrivals
             </h2>
             <Link
@@ -739,7 +739,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
       <section style={{ order: sectionOrder("curated-favourites"), display: sectionVisible("curated-favourites") && (loading || (hasPublishedCuratedFavourites ? manualCuratedFavourites : curatedFavourites).length > 0) ? undefined : "none", backgroundColor: "var(--tint)" }} className="sarine-product-section sarine-section-curated-favourites py-6 sm:py-8 lg:py-10 border-t border-[var(--border)] bg-[var(--tint)]">
         <div className="site-container">
           <div className="sarine-section-heading sarine-section-heading--curated w-full mb-3 sm:mb-4">
-            <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl !text-[#2B1A33] !font-medium">Curated Favourites</h2>
+            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl !text-[color:var(--heading)] font-normal">Curated Favourites</h2>
             <Link to="/shop" className="text-xs sm:text-[13px] !text-[color:var(--plum)] hover:!text-[color:var(--plum)] font-sans font-medium inline-flex items-center gap-1.5 transition-colors">
               <span>View All</span><ArrowRight size={13} />
             </Link>
@@ -768,7 +768,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
       <section style={{ order: sectionOrder("occasions"), display: sectionVisible("occasions") && occasions.some(item => item.active) ? undefined : "none" }} className="sarine-section-occasions py-4 sm:py-6 lg:py-7 border-t border-[var(--border)] !bg-white">
         <div className="site-container">
           <div className="w-full text-center mb-4 sm:mb-4">
-            <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl !text-[#2B1A33] !font-medium">
+            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl !text-[color:var(--heading)] font-normal">
               Shop by Occasion
             </h2>
           </div>
@@ -795,7 +795,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
       <section style={{ order: sectionOrder("explore-now"), display: sectionVisible("explore-now") && hasPublishedExploreNow && exploreProducts.length ? undefined : "none", backgroundColor: "var(--white)" }} className="sarine-product-section sarine-section-explore-now border-t border-[var(--border)] bg-white py-7 sm:py-9 lg:py-11">
         <div className="site-container">
           <div className="mb-5 text-center sm:mb-6">
-            <h2 className="font-serif text-xl font-normal !text-[#2B1A33] !font-medium sm:text-2xl lg:text-3xl">Explore Now</h2>
+            <h2 className="font-serif text-2xl font-normal !text-[color:var(--heading)] sm:text-3xl lg:text-4xl">Explore Now</h2>
           </div>
           <div className="sarine-product-grid grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {exploreProducts.slice(0, exploreDisplayCount).map(product => (
