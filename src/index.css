@@ -1744,3 +1744,29 @@ body.sarine-global-theme {
   --design-font-body: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --design-font-buttonLabel: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
+
+
+/* ==========================================================================
+   SARINE global heading system — storefront and admin workspace.
+   Figtree remains the single heading family. Dark plum is the default heading
+   colour; more specific component styles may retain contrast on dark surfaces.
+   Existing responsive heading sizes and page layouts remain unchanged.
+   ========================================================================== */
+:where(#root) :is(h1, h2, h3, h4, h5, h6) {
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #2B1A33;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+:where(#root) h1 {
+  font-weight: 600;
+}
+
+:where(#root) h2,
+:where(#root) h3,
+:where(#root) h4,
+:where(#root) h5,
+:where(#root) h6 {
+  font-weight: 600;
+}
