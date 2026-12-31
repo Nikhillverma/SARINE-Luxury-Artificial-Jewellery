@@ -40,7 +40,15 @@ const assistanceLinks = [
 export const AccountSidebar: React.FC<Props> = ({ customer, orderCount, onLogout, error, children }) => {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  const navigateToAccountTop = () => {
+  const navigateToAccountTop = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    // Prevent the browser's native hash jump from overriding the page scroll.
+    event.preventDefault();
+    const href = event.currentTarget.getAttribute("href");
+    if (href) {
+      window.history.pushState(null, "", href);
+      // AccountPage listens for hashchange to select the requested section.
+      window.dispatchEvent(new Event("hashchange"));
+    }
     close();
     requestAnimationFrame(() => {
       const accountTop = document.getElementById("account-top");
