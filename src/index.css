@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 @import "./styles/global.css";
 
@@ -1693,4 +1692,55 @@ body.sarine-global-theme #main-content a[role="button"] { font-size: var(--sarin
     background: #C9A227;
     color: #FFFFFF;
   }
+}
+
+
+/* ==========================================================================
+   SARINE site-wide premium sans-serif typography
+   Figtree is the single type family for storefront, checkout, account and admin.
+   Keep existing type sizes, spacing, colours and component layouts unchanged.
+   ========================================================================== */
+:root {
+  --font-serif: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-logo-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-button-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-logo-weight: 600;
+  --font-heading-weight: 600;
+  --font-body-weight: 400;
+  --font-button-weight: 600;
+}
+
+body,
+#root,
+#root :where(*:not(svg):not(svg *)) {
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+#root :where(h1, h2, h3, h4, h5, h6) {
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-weight: 600;
+}
+
+#root :where(button, [role="button"], nav a, .sarine-mobile-bottom-nav__item) {
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-weight: 600;
+}
+
+#root :where(input, select, textarea) {
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+#root :where(pre, code, kbd, samp) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace !important;
+}
+
+body.sarine-global-theme {
+  --font-heading-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --design-font-heading: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --design-font-body: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --design-font-buttonLabel: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
