@@ -768,7 +768,7 @@ export const HomePage: React.FC<HomePageProps> = ({ includeAll }) => {
       <section style={{ order: sectionOrder("occasions"), display: sectionVisible("occasions") && occasions.some(item => item.active) ? undefined : "none" }} className="sarine-section-occasions py-4 sm:py-6 lg:py-7 border-t border-[var(--border)] !bg-white">
         <div className="site-container">
           <div className="w-full text-center mb-4 sm:mb-4">
-            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl !text-[color:var(--heading)] font-normal">
+            <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl !text-[#66596B] !font-medium">
               Shop by Occasion
             </h2>
           </div>
